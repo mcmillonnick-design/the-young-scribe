@@ -109,6 +109,13 @@
   .profile-card .avatar{ width:56px; height:56px; font-size:30px; }
   .profile-card .pname{ font-weight:700; font-size:16px; font-family:'Cormorant Garamond',serif; }
   .profile-card .pstars{ font-size:12px; color:var(--gold); font-family:'Courier Prime',monospace; }
+  button.profile-card{ font:inherit; color:inherit; cursor:pointer; }
+  .kid-auth-links{ display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:16px; }
+  .kid-pin-card{ align-items:center; text-align:center; }
+  .kid-pin-card .pin-input{ width:100%; max-width:220px; }
+  .kid-pin-avatar{ width:64px !important; height:64px !important; font-size:34px !important; }
+  .kid-pin-name{ font-family:"Cormorant Garamond",serif; font-weight:700; font-size:24px; }
+  .kid-pin-help{ margin:0; font-size:14px; color:var(--muted); }
 
   /* ---- Modal (PIN entry, parent gate) ---- */
   .modal-backdrop{ position:fixed; inset:0; background:color-mix(in srgb, #000 45%, transparent); display:flex; align-items:center; justify-content:center; padding:20px; z-index:50; }
@@ -377,13 +384,37 @@
       <div class="auth-flourish">✦</div>
       <div>
         <div class="eyebrow">Kid Login</div>
-        <h1>Enter your username and password</h1>
+        <h1 id="kidAuthTitle">Who's typing today?</h1>
       </div>
-      <div class="keycap auth-card">
+      <!-- Tap your name (this computer remembers the family) -->
+      <div id="kidPickPanel" hidden>
+        <div class="profile-grid" id="kidPickGrid"></div>
+        <p class="modal-error" id="kidPickError"></p>
+        <div class="kid-auth-links">
+          <button class="link-btn" id="kidUseUsernameBtn" type="button">Log in with your username instead</button>
+          <button class="ghost-btn" id="kidPickBackBtn" type="button">← Back</button>
+        </div>
+      </div>
+      <!-- PIN for the kid that was tapped, or Forgot PIN -->
+      <div class="keycap auth-card kid-pin-card" id="kidPinPanel" hidden>
+        <span class="avatar kid-pin-avatar" id="kidPinAvatar">🦁</span>
+        <div class="kid-pin-name" id="kidPinName"></div>
+        <p class="kid-pin-help" id="kidPinHelp"></p>
+        <input class="pin-input" id="kidPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN" />
+        <input class="pin-input" id="kidParentPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Parent PIN" aria-label="Parent PIN" hidden />
+        <input class="pin-input" id="kidNewPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="New PIN" aria-label="New PIN" hidden />
+        <p class="modal-error" id="kidPinError"></p>
+        <button class="btn-primary" id="kidPinGoBtn" type="button">Go</button>
+        <button class="link-btn" id="kidForgotPinBtn" type="button">Forgot your PIN?</button>
+        <button class="ghost-btn" id="kidPinBackBtn" type="button">← Pick someone else</button>
+      </div>
+      <!-- Username + PIN (a computer that doesn't know the family yet) -->
+      <div class="keycap auth-card" id="kidUserPanel" hidden>
         <input class="text-input" id="kidUsername" placeholder="Username" autocomplete="username" />
-        <input class="text-input" id="kidPassword" type="password" placeholder="Password" autocomplete="current-password" />
+        <input class="text-input" id="kidPassword" type="password" inputmode="numeric" placeholder="PIN" autocomplete="current-password" />
         <p class="modal-error" id="kidAuthError"></p>
         <button class="btn-primary" id="kidLoginBtn" type="button">Log In</button>
+        <p class="kid-pin-help" id="kidUserHelp">Forgot your PIN? Ask a parent to reset it in the Parent area. Tip: once a parent signs in on this computer, you can just tap your name.</p>
         <button class="ghost-btn" id="kidAuthBackBtn" type="button">← Back</button>
       </div>
     </section>
@@ -555,7 +586,7 @@
           <input class="text-input" id="newKidName" maxlength="16" placeholder="Kid's name" autocomplete="off" />
           <div class="avatar-pick" id="avatarPick"></div>
           <input class="text-input" id="newKidUsername" maxlength="20" placeholder="Username (unique across all families)" autocomplete="off" />
-          <input class="text-input" id="newKidPassword" maxlength="30" placeholder="Password" autocomplete="off" />
+          <input class="text-input" id="newKidPassword" maxlength="4" inputmode="numeric" placeholder="4-digit PIN for them to log in" autocomplete="off" />
           <button class="btn-primary" id="addKidBtn" type="button">Add Scribe</button>
           <p class="modal-error" id="addKidError"></p>
         </div>
@@ -939,6 +970,21 @@
 
   var DataLayer = {
     kid: {
+      async familyKids(familyId){
+        var res = await sb.rpc("v2_family_kids", { p_family_id: familyId });
+        throwIfError(res.error);
+        return res.data || [];
+      },
+      async loginPin(kidId, pin){
+        var res = await sb.rpc("v2_kid_login_pin", { p_kid_id: kidId, p_pin: pin });
+        throwIfError(res.error);
+        return res.data;
+      },
+      async resetPin(kidId, parentPin, newPin){
+        var res = await sb.rpc("v2_kid_reset_pin", { p_kid_id: kidId, p_parent_pin: parentPin, p_new_pin: newPin });
+        throwIfError(res.error);
+        return res.data;
+      },
       async login(username, password){
         var res = await sb.rpc("v2_kid_login", { p_username: username, p_password: password });
         throwIfError(res.error);
@@ -1054,7 +1100,7 @@
   ["playerBadge","playerAvatar","playerName","playerStars","leaderboardBtn","parentBadge","parentFamilyLabel","familySealLetter","portalSealLetter","parentPortalBtn","switchUserBtn","muteBtn","musicToggleBtn",
    "screen-landing","screen-kid-auth","screen-parent-auth","screen-map","screen-typing","screen-results","screen-leaderboard","screen-admin",
    "goKidBtn","goParentBtn",
-   "kidUsername","kidPassword","kidAuthError","kidLoginBtn","kidAuthBackBtn",
+   "kidUsername","kidPassword","kidAuthError","kidLoginBtn","kidAuthBackBtn","kidAuthTitle","kidPickPanel","kidPickGrid","kidPickError","kidUseUsernameBtn","kidPickBackBtn","kidPinPanel","kidPinAvatar","kidPinName","kidPinHelp","kidPinInput","kidParentPin","kidNewPin","kidPinError","kidPinGoBtn","kidForgotPinBtn","kidPinBackBtn","kidUserPanel",
    "parentAuthTitle","parentEmail","parentPassword","parentFamilyName","parentInviteCode","parentAdminPin","parentAuthError","parentAuthHint","parentAuthSubmit","parentAuthBackBtn","parentPassword2","forgotPasswordBtn",
    "lessonPath","typingEyebrow","typingTitle","lessonNote","quitLessonBtn","finishLessonBtn",
    "statWpm","statAcc","statTime","statErr","progressFill",
@@ -1366,12 +1412,117 @@
   });
 
   // ---- kid login ----
-  el.goKidBtn.addEventListener("click", function(){
+  // A computer remembers its family once a parent or kid of that family has
+  // signed in on it; then kids just tap their name and type their PIN.
+  var FAMILY_KEY = "theYoungScribe.familyId";
+  function rememberFamily(id){ if (id) { try { localStorage.setItem(FAMILY_KEY, id); } catch(e){} } }
+  function rememberedFamily(){ try { return localStorage.getItem(FAMILY_KEY); } catch(e){ return null; } }
+  var pinKid = null;      // {id, name, avatar} tapped on the pick screen
+  var pinMode = "pin";    // "pin" | "forgot"
+
+  function showKidPanel(which){
+    el.kidPickPanel.hidden = which !== "pick";
+    el.kidPinPanel.hidden = which !== "pin";
+    el.kidUserPanel.hidden = which !== "user";
+    el.kidAuthTitle.textContent = which === "user" ? "Log in with your username" : "Who's typing today?";
+  }
+  function openUsernameLogin(){
     el.kidUsername.value = ""; el.kidPassword.value = ""; el.kidAuthError.textContent = "";
-    showScreen("screen-kid-auth");
+    showKidPanel("user");
     el.kidUsername.focus();
-  });
+  }
+  async function openKidLogin(){
+    showScreen("screen-kid-auth");
+    var familyId = rememberedFamily();
+    if (!familyId){ openUsernameLogin(); return; }
+    el.kidPickError.textContent = "";
+    el.kidPickGrid.innerHTML = '<p style="color:var(--muted);">Loading…</p>';
+    showKidPanel("pick");
+    var kids = [];
+    try { kids = await DataLayer.kid.familyKids(familyId); }
+    catch(e){ el.kidPickGrid.innerHTML = ""; el.kidPickError.textContent = "Couldn't load your family — check your connection, or log in with your username."; return; }
+    if (!kids.length){ openUsernameLogin(); return; }
+    el.kidPickGrid.innerHTML = "";
+    kids.forEach(function(k){
+      var card = document.createElement("button");
+      card.type = "button";
+      card.className = "keycap profile-card";
+      card.innerHTML = '<span class="avatar"></span><div class="pname"></div>';
+      card.querySelector(".avatar").textContent = k.avatar;
+      card.querySelector(".pname").textContent = k.name;
+      card.addEventListener("click", function(){ openPinEntry(k); });
+      el.kidPickGrid.appendChild(card);
+    });
+  }
+  function setPinMode(mode){
+    pinMode = mode;
+    var forgot = mode === "forgot";
+    el.kidPinInput.hidden = forgot;
+    el.kidParentPin.hidden = !forgot;
+    el.kidNewPin.hidden = !forgot;
+    el.kidForgotPinBtn.hidden = forgot;
+    el.kidPinHelp.textContent = forgot
+      ? "Ask a parent to type the Parent PIN, then choose a new 4-digit PIN."
+      : "Type your 4-digit PIN.";
+    el.kidPinGoBtn.textContent = forgot ? "Save New PIN" : "Go";
+    el.kidPinBackBtn.textContent = forgot ? "← I remember it now" : "← Pick someone else";
+    el.kidPinError.textContent = "";
+    el.kidPinInput.value = ""; el.kidParentPin.value = ""; el.kidNewPin.value = "";
+    (forgot ? el.kidParentPin : el.kidPinInput).focus();
+  }
+  function openPinEntry(kid){
+    pinKid = kid;
+    el.kidPinAvatar.textContent = kid.avatar;
+    el.kidPinName.textContent = kid.name;
+    showKidPanel("pin");
+    setPinMode("pin");
+  }
+  async function finishKidLogin(data){
+    try { localStorage.setItem(KID_TOKEN_KEY, data.token); } catch(e){}
+    rememberFamily(data.familyId);
+    await enterKidSession(data);
+  }
+  async function submitKidPin(){
+    if (!pinKid) return;
+    el.kidPinError.textContent = "";
+    var data;
+    el.kidPinGoBtn.disabled = true;
+    try {
+      if (pinMode === "forgot"){
+        var parentPin = el.kidParentPin.value.trim(), newPin = el.kidNewPin.value.trim();
+        if (!parentPin){ el.kidPinError.textContent = "A parent needs to type the Parent PIN."; el.kidParentPin.focus(); return; }
+        if (!/^\d{4}$/.test(newPin)){ el.kidPinError.textContent = "The new PIN must be 4 digits."; el.kidNewPin.focus(); return; }
+        data = await DataLayer.kid.resetPin(pinKid.id, parentPin, newPin);
+        if (!data){ el.kidPinError.textContent = "That Parent PIN isn't right."; el.kidParentPin.value = ""; el.kidParentPin.focus(); return; }
+      } else {
+        var pin = el.kidPinInput.value.trim();
+        if (!/^\d{4}$/.test(pin)){ el.kidPinError.textContent = "Type all 4 digits."; el.kidPinInput.focus(); return; }
+        data = await DataLayer.kid.loginPin(pinKid.id, pin);
+        if (!data){ el.kidPinError.textContent = "That PIN isn't right — try again."; el.kidPinInput.value = ""; el.kidPinInput.focus(); return; }
+      }
+      await finishKidLogin(data);
+    } catch(e){
+      el.kidPinError.textContent = (e && e.message && /tries|PIN/.test(e.message)) ? e.message : "Couldn't log in — check your connection and try again.";
+    } finally {
+      el.kidPinGoBtn.disabled = false;
+    }
+  }
+
+  el.goKidBtn.addEventListener("click", openKidLogin);
   el.kidAuthBackBtn.addEventListener("click", function(){ showScreen("screen-landing"); });
+  el.kidPickBackBtn.addEventListener("click", function(){ showScreen("screen-landing"); });
+  el.kidUseUsernameBtn.addEventListener("click", openUsernameLogin);
+  el.kidPinGoBtn.addEventListener("click", submitKidPin);
+  el.kidForgotPinBtn.addEventListener("click", function(){ setPinMode("forgot"); });
+  el.kidPinBackBtn.addEventListener("click", function(){ if (pinMode === "forgot") setPinMode("pin"); else openKidLogin(); });
+  [el.kidPinInput, el.kidNewPin].forEach(function(inp){
+    inp.addEventListener("keydown", function(e){ if (e.key === "Enter") submitKidPin(); });
+  });
+  el.kidPinInput.addEventListener("input", function(){
+    el.kidPinInput.value = el.kidPinInput.value.replace(/\D/g, "");
+    if (el.kidPinInput.value.length === 4) submitKidPin();
+  });
+  el.kidParentPin.addEventListener("keydown", function(e){ if (e.key === "Enter") el.kidNewPin.focus(); });
 
   async function enterKidSession(data){
     currentProfile = { _id: data.kidId, token: data.token, family_id: data.familyId, name: data.name, avatar: data.avatar, progress: data.progress || {}, log: data.log || [] };
@@ -1384,15 +1535,14 @@
     var username = el.kidUsername.value.trim();
     var password = el.kidPassword.value;
     el.kidAuthError.textContent = "";
-    if (!username || !password){ el.kidAuthError.textContent = "Enter your username and password."; return; }
+    if (!username || !password){ el.kidAuthError.textContent = "Enter your username and PIN."; return; }
     el.kidLoginBtn.disabled = true;
     try {
       var data = await DataLayer.kid.login(username, password);
-      if (!data){ el.kidAuthError.textContent = "That username or password isn't right."; return; }
-      try { localStorage.setItem(KID_TOKEN_KEY, data.token); } catch(e){}
-      await enterKidSession(data);
+      if (!data){ el.kidAuthError.textContent = "That username or PIN isn't right."; return; }
+      await finishKidLogin(data);
     } catch(e){
-      el.kidAuthError.textContent = "Couldn't log in — check your connection and try again.";
+      el.kidAuthError.textContent = (e && e.message && /tries/.test(e.message)) ? e.message : "Couldn't log in — check your connection and try again.";
     } finally {
       el.kidLoginBtn.disabled = false;
     }
@@ -1434,6 +1584,7 @@
 
   async function enterParentSession(uid, family){
     if (!family) family = await DataLayer.parent.getFamily(uid);
+    if (family) rememberFamily(family.id);
     currentFamily = family;
     updateParentBadge();
     showScreen("screen-landing");
@@ -2288,17 +2439,17 @@
         '<span class="avatar">' + p.avatar + '</span>' +
         '<div class="info"><div class="kname"></div><div class="kmeta">@' + p.username + ' · ' + totalStars(p) + ' ★</div></div>' +
         '<div class="actions">' +
-          '<button class="btn-secondary" data-act="pw">Reset Password</button>' +
+          '<button class="btn-secondary" data-act="pw">Reset PIN</button>' +
           '<button class="btn-danger" data-act="delete">Delete</button>' +
         '</div>';
       row.querySelector(".kname").textContent = p.name;
       row.querySelector('[data-act="pw"]').addEventListener("click", async function(){
-        var newPw = prompt("New password for " + p.name + ":");
-        if (newPw && newPw.trim().length >= 4){
+        var newPw = prompt("New 4-digit PIN for " + p.name + ":");
+        if (newPw && /^\d{4}$/.test(newPw.trim())){
           await DataLayer.parent.setKidPassword(p._id, newPw.trim());
-          alert("Password updated.");
+          alert(p.name + "'s PIN is updated.");
         } else if (newPw !== null){
-          alert("Password must be at least 4 characters.");
+          alert("The PIN must be exactly 4 digits.");
         }
       });
       row.querySelector('[data-act="delete"]').addEventListener("click", async function(){
@@ -2318,7 +2469,7 @@
     el.addKidError.textContent = "";
     if (!name){ el.addKidError.textContent = "Enter a name."; return; }
     if (!/^[a-z0-9_.]{3,20}$/.test(username)){ el.addKidError.textContent = "Username: 3-20 characters, letters/numbers/._ only."; return; }
-    if (password.length < 4){ el.addKidError.textContent = "Password must be at least 4 characters."; return; }
+    if (!/^\d{4}$/.test(password)){ el.addKidError.textContent = "The PIN must be exactly 4 digits."; return; }
     el.addKidBtn.disabled = true;
     try {
       await DataLayer.parent.createKid(username, password, name, selectedAvatar);
@@ -2448,7 +2599,7 @@
       var session = await DataLayer.parent.getSession();
       if (session && session.user){
         var family = await DataLayer.parent.getFamily(session.user.id);
-        if (family){ currentFamily = family; updateParentBadge(); }
+        if (family){ currentFamily = family; rememberFamily(family.id); updateParentBadge(); }
       }
     } catch(e){}
     bootDone = true;
