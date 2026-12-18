@@ -294,6 +294,15 @@
   .dash-pip.s2{ background:color-mix(in srgb, var(--accent) 65%, transparent); }
   .dash-pip.s3{ background:var(--gold); border-color:var(--gold); }
   .dash-updated{ font-size:11px; color:var(--muted); }
+  .dash-practice{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; padding:10px 12px; border-radius:10px; background:var(--surface-2); }
+  .dash-today{ font-size:13px; color:var(--muted); }
+  .dash-today b{ display:block; font-family:'Courier Prime',monospace; font-size:18px; color:var(--ink); }
+  .dash-today.met b{ color:var(--accent-ink); }
+  .week-bars{ display:flex; gap:5px; align-items:flex-end; }
+  .week-bar{ display:flex; flex-direction:column; align-items:center; gap:3px; font-size:9px; color:var(--muted); font-family:'Courier Prime',monospace; }
+  .week-bar .col{ width:12px; height:34px; display:flex; align-items:flex-end; background:color-mix(in srgb, var(--border) 45%, transparent); border-radius:3px; overflow:hidden; }
+  .week-bar .col i{ display:block; width:100%; background:var(--f-li); }
+  .week-bar .col i.met{ background:var(--gold); }
 
   /* ---- Auth screens (v2) ---- */
   .auth-flourish{ text-align:center; font-size:26px; color:var(--gold); margin-bottom:-4px; }
@@ -940,6 +949,11 @@
         throwIfError(res.error);
         return res.data;
       },
+      async addPractice(token, day, seconds){
+        var res = await sb.rpc("v2_kid_add_practice", { p_token: token, p_day: day, p_add_seconds: seconds });
+        throwIfError(res.error);
+        return res.data;
+      },
       async leaderboard(token){
         var res = await sb.rpc("v2_kid_leaderboard", { p_token: token });
         throwIfError(res.error);
@@ -1214,46 +1228,92 @@
 
   // =====================================================================
   // DAILY PRACTICE GOAL — counts active typing time (warm-ups and lessons)
-  // per kid per day, kept on this device. A pause longer than IDLE_GAP_MS
-  // between keys isn't counted, so sitting idle doesn't fill the ring.
+  // per kid per day. A pause longer than IDLE_GAP_MS between keys isn't
+  // counted, so sitting idle doesn't fill the ring.
+  //
+  // Supabase holds the total (v2_kids.practice, via v2_kid_add_practice) so
+  // it follows the kid across computers and shows on the parent dashboard.
+  // Seconds not yet synced are kept in localStorage, so closing the tab or
+  // a dropped connection never loses time; they're sent on the next sync.
   // =====================================================================
   var DAILY_GOAL_MIN = 20;
   var IDLE_GAP_MS = 10000;
-  var practice = { kidId:null, day:"", ms:0, lastKey:0, goalJustMet:false };
-  function todayKey(){ var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
-  function practiceStoreKey(){ return "theYoungScribe.practice." + currentProfile._id; }
+  var SYNC_EVERY_MS = 30000;
+  var MAX_SYNC_SECONDS = 600; // the server caps one call at 10 minutes
+  var practice = { kidId:null, token:null, day:"", serverMs:0, pendingMs:0, lastKey:0, goalJustMet:false, syncing:false };
+  function todayKey(){
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function practiceStoreKey(kidId){ return "theYoungScribe.practice." + kidId; }
+  function practiceTotalMs(){ return practice.serverMs + practice.pendingMs; }
+  function practiceMinutes(){ return Math.floor(practiceTotalMs() / 60000); }
+  function savePracticeLocal(p){
+    p = p || practice;
+    if (!p.kidId) return;
+    try {
+      localStorage.setItem(practiceStoreKey(p.kidId),
+        JSON.stringify({ day:p.day, serverMs:p.serverMs, pendingMs:p.pendingMs }));
+    } catch(e){}
+  }
   function ensurePracticeLoaded(){
     if (!currentProfile) return false;
     if (practice.kidId === currentProfile._id && practice.day === todayKey()) return true;
-    practice = { kidId:currentProfile._id, day:todayKey(), ms:0, lastKey:0, goalJustMet:false };
+    if (practice.kidId && practice.pendingMs >= 1000) syncPractice(); // finish the old day / old kid first
+    practice = { kidId:currentProfile._id, token:currentProfile.token, day:todayKey(), serverMs:0, pendingMs:0, lastKey:0, goalJustMet:false, syncing:false };
     try {
-      var saved = JSON.parse(localStorage.getItem(practiceStoreKey()) || "null");
-      if (saved && saved.day === practice.day) practice.ms = saved.ms || 0;
+      var saved = JSON.parse(localStorage.getItem(practiceStoreKey(practice.kidId)) || "null");
+      if (saved && saved.day === practice.day){
+        practice.serverMs = saved.serverMs || 0;
+        // Time saved by the earlier on-device-only version counts as unsynced.
+        practice.pendingMs = saved.pendingMs || (saved.serverMs === undefined ? saved.ms || 0 : 0);
+      }
     } catch(e){}
+    syncPractice(); // fetches the real total (and sends anything pending)
     return true;
   }
-  function practiceMinutes(){ return Math.floor(practice.ms / 60000); }
+  // Sends pending seconds (or just reads the total) and refreshes the ring.
+  async function syncPractice(){
+    var p = practice;
+    if (!p.kidId || !p.token || p.syncing) return;
+    p.syncing = true;
+    var secs = Math.min(Math.floor(p.pendingMs / 1000), MAX_SYNC_SECONDS);
+    p.pendingMs -= secs * 1000;
+    try {
+      var total = await DataLayer.kid.addPractice(p.token, p.day, secs);
+      if (typeof total === "number") p.serverMs = Math.max(p.serverMs, total * 1000);
+    } catch(e){
+      p.pendingMs += secs * 1000; // keep it for the next try
+    }
+    p.syncing = false;
+    savePracticeLocal(p);
+    if (p !== practice) return;
+    updateGoalChip();
+    if (secs === MAX_SYNC_SECONDS && p.pendingMs >= 1000) syncPractice();
+  }
   function recordPracticeKey(){
     if (!ensurePracticeLoaded()) return;
     var now = Date.now();
     if (practice.lastKey && now - practice.lastKey < IDLE_GAP_MS){
-      var before = practice.ms, goalMs = DAILY_GOAL_MIN * 60000;
-      practice.ms += now - practice.lastKey;
-      if (before < goalMs && practice.ms >= goalMs) practice.goalJustMet = true;
-      try { localStorage.setItem(practiceStoreKey(), JSON.stringify({ day:practice.day, ms:practice.ms })); } catch(e){}
+      var before = practiceTotalMs(), goalMs = DAILY_GOAL_MIN * 60000;
+      practice.pendingMs += now - practice.lastKey;
+      if (before < goalMs && practiceTotalMs() >= goalMs) practice.goalJustMet = true;
+      savePracticeLocal();
       if (Math.floor(before / 60000) !== practiceMinutes()) updateGoalChip();
+      if (practice.pendingMs >= SYNC_EVERY_MS) syncPractice();
     }
     practice.lastKey = now;
   }
   function updateGoalChip(){
-    if (!ensurePracticeLoaded()) return;
-    var frac = Math.min(1, practice.ms / (DAILY_GOAL_MIN * 60000));
+    if (!currentProfile || practice.kidId !== currentProfile._id) return;
+    var frac = Math.min(1, practiceTotalMs() / (DAILY_GOAL_MIN * 60000));
     el.goalFill.style.strokeDashoffset = (94.25 * (1 - frac)).toFixed(2);
     el.goalMin.textContent = practiceMinutes() + "/" + DAILY_GOAL_MIN;
     el.goalChip.classList.toggle("met", frac >= 1);
     el.goalChip.title = frac >= 1 ? "Daily goal reached — " + practiceMinutes() + " minutes of practice today!"
       : practiceMinutes() + " of " + DAILY_GOAL_MIN + " minutes practiced today";
   }
+  document.addEventListener("visibilitychange", function(){ if (document.hidden) syncPractice(); });
 
   function updatePlayerBadge(){
     if (!currentProfile){ el.playerBadge.hidden = true; updateSwitchUserBtn(); return; }
@@ -1261,6 +1321,7 @@
     el.playerAvatar.textContent = currentProfile.avatar;
     el.playerName.textContent = currentProfile.name;
     el.playerStars.textContent = totalStars(currentProfile) + " ★";
+    ensurePracticeLoaded();
     updateGoalChip();
     updateSwitchUserBtn();
   }
@@ -1274,6 +1335,7 @@
 
   el.switchUserBtn.addEventListener("click", async function(){
     if (currentProfile){
+      syncPractice();
       currentProfile = null;
       try { localStorage.removeItem(KID_TOKEN_KEY); } catch(e){}
       updatePlayerBadge();
@@ -1948,6 +2010,7 @@
     el.resAcc.textContent = acc + "%";
     el.resTime.textContent = formatTime(elapsedSec);
     ensurePracticeLoaded();
+    syncPractice();
     el.resToday.textContent = practiceMinutes() + "/" + DAILY_GOAL_MIN;
     var goalJustMet = practice.goalJustMet;
     practice.goalJustMet = false;
@@ -2000,7 +2063,7 @@
     }, afterStars);
   }
 
-  el.quitLessonBtn.addEventListener("click", async function(){ clearInterval(timerInterval); warm = null; await renderLessonMap(); showScreen("screen-map"); });
+  el.quitLessonBtn.addEventListener("click", async function(){ clearInterval(timerInterval); warm = null; syncPractice(); await renderLessonMap(); showScreen("screen-map"); });
   el.finishLessonBtn.addEventListener("click", function(){
     if (finished || el.typeInput.value.length === 0) return;
     finishLesson();
@@ -2189,6 +2252,22 @@
       el.dashGrid.innerHTML = '<p style="color:var(--muted);">No scribes yet.</p>';
       return;
     }
+    // Today's minutes plus a 7-day bar chart; gold bars met the daily goal.
+    function practiceSummaryHtml(byDay){
+      var goalSec = DAILY_GOAL_MIN * 60, bars = "", d = new Date();
+      d.setDate(d.getDate() - 6);
+      for (var i = 0; i < 7; i++){
+        var key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        var sec = byDay[key] || 0, mins = Math.floor(sec / 60);
+        bars += '<span class="week-bar" title="' + d.toLocaleDateString(undefined, { weekday:"long", month:"short", day:"numeric" }) + ': ' + mins + ' min">' +
+          '<span class="col"><i class="' + (sec >= goalSec ? "met" : "") + '" style="height:' + Math.round(Math.min(1, sec / goalSec) * 100) + '%"></i></span>' +
+          d.toLocaleDateString(undefined, { weekday:"narrow" }) + '</span>';
+        d.setDate(d.getDate() + 1);
+      }
+      var todayMin = Math.floor((byDay[todayKey()] || 0) / 60);
+      return '<div class="dash-practice"><div class="dash-today' + (todayMin >= DAILY_GOAL_MIN ? " met" : "") + '"><b>' + todayMin + ' / ' + DAILY_GOAL_MIN + ' min</b>practiced today' +
+        (todayMin >= DAILY_GOAL_MIN ? " 🎯" : "") + '</div><div class="week-bars">' + bars + '</div></div>';
+    }
     profiles.forEach(function(p){
       var stats = computeBoardStats(p);
       var card = document.createElement("div");
@@ -2200,6 +2279,7 @@
           '<div class="dash-name"></div>' +
           '<div class="dash-meta">' + stats.passed + '/' + LESSONS.length + ' lessons · ' + stats.stars + '/' + (LESSONS.length*3) + ' ★ · best ' + stats.bestWpm + ' WPM</div>' +
         '</div></div>' +
+        practiceSummaryHtml(p.practice || {}) +
         '<div class="dash-pips"></div>' +
         '<div class="dash-updated">Last practiced ' + updatedStr + '</div>';
       card.querySelector(".dash-name").textContent = p.name;
