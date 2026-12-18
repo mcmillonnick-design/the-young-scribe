@@ -71,6 +71,17 @@
   .player-info{ display:flex; flex-direction:column; line-height:1.15; }
   .player-name{ font-weight:700; font-size:14px; font-family:'Crimson Pro',serif; }
   .player-stars{ font-size:12px; color:var(--muted); font-family:'Courier Prime',monospace; }
+  /* Daily practice ring: fills toward the 20-minute goal, gold when met. */
+  .goal-chip{ display:flex; align-items:center; gap:6px; padding-left:10px; border-left:1px solid var(--border); }
+  .goal-ring{ width:30px; height:30px; transform:rotate(-90deg); flex:none; }
+  .goal-track{ fill:none; stroke:var(--surface-2); stroke-width:4; }
+  .goal-fill{ fill:none; stroke:var(--f-li); stroke-width:4; stroke-linecap:round; stroke-dasharray:94.25; stroke-dashoffset:94.25; transition:stroke-dashoffset .4s ease, stroke .3s ease; }
+  .goal-chip.met .goal-fill{ stroke:var(--gold); }
+  .goal-text{ display:flex; flex-direction:column; line-height:1.15; }
+  .goal-min{ font-weight:700; font-size:13px; font-family:'Courier Prime',monospace; }
+  .goal-chip.met .goal-min{ color:var(--accent-ink); }
+  .goal-label{ font-size:11px; color:var(--muted); }
+  .badge.goal{ background:color-mix(in srgb, var(--f-lm) 16%, var(--surface)); border:1px solid var(--f-lm); color:var(--f-lm); }
 
   .ghost-btn{ background:transparent; border:1px solid var(--border); color:var(--ink); border-radius:999px; padding:8px 14px; font-weight:700; font-size:13px; cursor:pointer; font-family:'Crimson Pro',serif; }
   .ghost-btn:hover{ border-color:var(--accent); color:var(--accent-ink); }
@@ -317,6 +328,10 @@
           <span class="player-name" id="playerName">—</span>
           <span class="player-stars" id="playerStars">0 ★</span>
         </span>
+        <span class="goal-chip" id="goalChip" title="Today's practice">
+          <svg class="goal-ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="goal-track" cx="18" cy="18" r="15"/><circle class="goal-fill" id="goalFill" cx="18" cy="18" r="15"/></svg>
+          <span class="goal-text"><span class="goal-min" id="goalMin">0/20</span><span class="goal-label">min today</span></span>
+        </span>
         <button class="ghost-btn" id="leaderboardBtn" type="button">🏆 Leaderboard</button>
       </div>
       <div class="player-badge" id="parentBadge" hidden>
@@ -472,6 +487,7 @@
           <div class="stat-tile"><div class="v mono" id="resWpm">0</div><div class="l">WPM</div></div>
           <div class="stat-tile"><div class="v mono" id="resAcc">0%</div><div class="l">Accuracy</div></div>
           <div class="stat-tile"><div class="v mono" id="resTime">0:00</div><div class="l">Time</div></div>
+          <div class="stat-tile"><div class="v mono" id="resToday">0/20</div><div class="l">Min today</div></div>
         </div>
         <div class="badge-row" id="badgeRow"></div>
         <p class="results-refs" id="resultsRefs" hidden></p>
@@ -1012,6 +1028,7 @@
    "lessonPath","typingEyebrow","typingTitle","lessonNote","quitLessonBtn","finishLessonBtn",
    "statWpm","statAcc","statTime","statErr","progressFill",
    "typeField","typeText","typeInput","typeOverlay","verseRefs","virtualKeyboard","handsOverlay","handsToggleBtn",
+   "goalChip","goalFill","goalMin","resToday",
    "kbWrap","handsSvg","fingerCue","warmupPanel","warmRoundLabel","warmDots","warmSkipBtn","warmTiles","warmInput","warmOverlay",
    "resultsEyebrow","starsRow","resultsMsg","resWpm","resAcc","resTime","resultsRefs","badgeRow",
    "retryBtn","nextBtn","mapBtn",
@@ -1195,12 +1212,56 @@
     el.switchUserBtn.hidden = !(currentProfile || currentFamily);
   }
 
+  // =====================================================================
+  // DAILY PRACTICE GOAL — counts active typing time (warm-ups and lessons)
+  // per kid per day, kept on this device. A pause longer than IDLE_GAP_MS
+  // between keys isn't counted, so sitting idle doesn't fill the ring.
+  // =====================================================================
+  var DAILY_GOAL_MIN = 20;
+  var IDLE_GAP_MS = 10000;
+  var practice = { kidId:null, day:"", ms:0, lastKey:0, goalJustMet:false };
+  function todayKey(){ var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function practiceStoreKey(){ return "theYoungScribe.practice." + currentProfile._id; }
+  function ensurePracticeLoaded(){
+    if (!currentProfile) return false;
+    if (practice.kidId === currentProfile._id && practice.day === todayKey()) return true;
+    practice = { kidId:currentProfile._id, day:todayKey(), ms:0, lastKey:0, goalJustMet:false };
+    try {
+      var saved = JSON.parse(localStorage.getItem(practiceStoreKey()) || "null");
+      if (saved && saved.day === practice.day) practice.ms = saved.ms || 0;
+    } catch(e){}
+    return true;
+  }
+  function practiceMinutes(){ return Math.floor(practice.ms / 60000); }
+  function recordPracticeKey(){
+    if (!ensurePracticeLoaded()) return;
+    var now = Date.now();
+    if (practice.lastKey && now - practice.lastKey < IDLE_GAP_MS){
+      var before = practice.ms, goalMs = DAILY_GOAL_MIN * 60000;
+      practice.ms += now - practice.lastKey;
+      if (before < goalMs && practice.ms >= goalMs) practice.goalJustMet = true;
+      try { localStorage.setItem(practiceStoreKey(), JSON.stringify({ day:practice.day, ms:practice.ms })); } catch(e){}
+      if (Math.floor(before / 60000) !== practiceMinutes()) updateGoalChip();
+    }
+    practice.lastKey = now;
+  }
+  function updateGoalChip(){
+    if (!ensurePracticeLoaded()) return;
+    var frac = Math.min(1, practice.ms / (DAILY_GOAL_MIN * 60000));
+    el.goalFill.style.strokeDashoffset = (94.25 * (1 - frac)).toFixed(2);
+    el.goalMin.textContent = practiceMinutes() + "/" + DAILY_GOAL_MIN;
+    el.goalChip.classList.toggle("met", frac >= 1);
+    el.goalChip.title = frac >= 1 ? "Daily goal reached — " + practiceMinutes() + " minutes of practice today!"
+      : practiceMinutes() + " of " + DAILY_GOAL_MIN + " minutes practiced today";
+  }
+
   function updatePlayerBadge(){
     if (!currentProfile){ el.playerBadge.hidden = true; updateSwitchUserBtn(); return; }
     el.playerBadge.hidden = false;
     el.playerAvatar.textContent = currentProfile.avatar;
     el.playerName.textContent = currentProfile.name;
     el.playerStars.textContent = totalStars(currentProfile) + " ★";
+    updateGoalChip();
     updateSwitchUserBtn();
   }
   function updateParentBadge(){
@@ -1708,6 +1769,7 @@
   el.warmInput.addEventListener("keydown", function(e){
     if (!warm || e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
+    recordPracticeKey();
     if (warm.busy) return;
     var round = warm.rounds[warm.r];
     var tile = el.warmTiles.children[warm.i];
@@ -1806,6 +1868,7 @@
   el.typeInput.addEventListener("keydown", function(e){
     if (finished) { e.preventDefault(); return; }
     if (e.key.length === 1 || e.key === "Backspace"){
+      recordPracticeKey();
       if (e.key !== "Backspace") keystrokes++;
       if (e.key.length === 1){
         var idx = el.typeInput.value.length;
@@ -1884,6 +1947,10 @@
     el.resWpm.textContent = wpm;
     el.resAcc.textContent = acc + "%";
     el.resTime.textContent = formatTime(elapsedSec);
+    ensurePracticeLoaded();
+    el.resToday.textContent = practiceMinutes() + "/" + DAILY_GOAL_MIN;
+    var goalJustMet = practice.goalJustMet;
+    practice.goalJustMet = false;
     if (currentRefs.length){
       el.resultsRefs.hidden = false;
       el.resultsRefs.textContent = "You just copied: " + currentRefs.join(" · ");
@@ -1895,6 +1962,7 @@
     if (extras.isPersonalBest) badges.push({ cls:"best", text:"🎉 New personal best — " + wpm + " WPM!" });
     if (extras.streak >= 3) badges.push({ cls:"streak", text:"🔥 " + extras.streak + " lessons in a row with 3 stars!" });
     if (extras.justTookFirst) badges.push({ cls:"rank", text:"👑 You just took the #1 spot on the leaderboard!" });
+    if (goalJustMet) badges.unshift({ cls:"goal", text:"🎯 You reached your " + DAILY_GOAL_MIN + "-minute practice goal for today!" });
     el.badgeRow.innerHTML = "";
     badges.forEach(function(b, i){
       var d = document.createElement("div");
@@ -1924,7 +1992,7 @@
     var afterStars = reduceMotion ? 0 : stars * 550 + 400;
     setTimeout(function(){
       if (extras.isPersonalBest || extras.justTookFirst) playLevelUp();
-      if (stars === 3){
+      if (stars === 3 || goalJustMet){
         resultsCard.classList.add("celebrate");
         playFanfare();
         burstConfetti();
