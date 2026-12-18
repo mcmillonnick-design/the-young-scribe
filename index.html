@@ -118,6 +118,8 @@
   .pin-input:focus{ outline:2px solid var(--accent); }
   .modal-actions{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
   .modal-error{ color:var(--bad); font-size:13px; min-height:16px; }
+  .link-btn{ background:none; border:0; padding:2px; align-self:center; color:var(--accent-ink); font-size:14px; font-family:inherit; text-decoration:underline; cursor:pointer; }
+  .link-btn[hidden]{ display:none; }
 
   .text-input{ font-family:'Crimson Pro',serif; font-size:16px; font-weight:600; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); width:100%; }
   .text-input:focus{ outline:2px solid var(--accent); }
@@ -400,12 +402,14 @@
       <div class="keycap auth-card">
         <input class="text-input" id="parentEmail" type="email" placeholder="Email" autocomplete="email" />
         <input class="text-input" id="parentPassword" type="password" placeholder="Password" autocomplete="current-password" />
+        <input class="text-input" id="parentPassword2" type="password" placeholder="Type the new password again" autocomplete="new-password" hidden />
         <input class="text-input" id="parentFamilyName" placeholder="Family name (e.g. The Johnsons)" hidden />
         <input class="text-input" id="parentInviteCode" placeholder="Invite code" hidden />
         <input class="text-input" id="parentAdminPin" placeholder="Choose a Parent Portal PIN (4+ digits)" inputmode="numeric" hidden />
         <p class="modal-error" id="parentAuthError"></p>
         <p style="font-size:13px; color:var(--muted); margin:0;" id="parentAuthHint" hidden></p>
         <button class="btn-primary" id="parentAuthSubmit" type="button">Sign In</button>
+        <button class="link-btn" id="forgotPasswordBtn" type="button">Forgot your password?</button>
         <button class="ghost-btn" id="parentAuthBackBtn" type="button">← Back</button>
       </div>
     </section>
@@ -617,6 +621,10 @@
   // =====================================================================
   var supabaseUrl = "https://yltjpnlvfzhtxesvhhkq.supabase.co";
   var supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsdGpwbmx2ZnpodHhlc3ZoaGtxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkyMzcyNTEsImV4cCI6MjEwNDgxMzI1MX0._I1fHT-gZTm2aRZ1GTtpzruc063iHrlhIQRzyuHICYk";
+  // A password-reset email link lands here with "type=recovery" in the URL;
+  // note it before the Supabase client reads and clears the address.
+  var pendingRecovery = /type=recovery/.test(location.hash);
+  var bootDone = false;
   var sb = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
 
   var AVATARS = ["🦁","🐑","🕊️","🐘","🐫","🦒","🐢","🦉","🐍","🐟"];
@@ -972,6 +980,15 @@
         return res.data;
       },
       async signOut(){ await sb.auth.signOut(); },
+      async sendPasswordReset(email, redirectTo){
+        var res = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirectTo });
+        throwIfError(res.error);
+      },
+      async updatePassword(password){
+        var res = await sb.auth.updateUser({ password: password });
+        throwIfError(res.error);
+        return res.data.user;
+      },
       async getSession(){
         var res = await sb.auth.getSession();
         return res.data ? res.data.session : null;
@@ -1038,7 +1055,7 @@
    "screen-landing","screen-kid-auth","screen-parent-auth","screen-map","screen-typing","screen-results","screen-leaderboard","screen-admin",
    "goKidBtn","goParentBtn",
    "kidUsername","kidPassword","kidAuthError","kidLoginBtn","kidAuthBackBtn",
-   "parentAuthTitle","parentEmail","parentPassword","parentFamilyName","parentInviteCode","parentAdminPin","parentAuthError","parentAuthHint","parentAuthSubmit","parentAuthBackBtn",
+   "parentAuthTitle","parentEmail","parentPassword","parentFamilyName","parentInviteCode","parentAdminPin","parentAuthError","parentAuthHint","parentAuthSubmit","parentAuthBackBtn","parentPassword2","forgotPasswordBtn",
    "lessonPath","typingEyebrow","typingTitle","lessonNote","quitLessonBtn","finishLessonBtn",
    "statWpm","statAcc","statTime","statErr","progressFill",
    "typeField","typeText","typeInput","typeOverlay","verseRefs","virtualKeyboard","handsOverlay","handsToggleBtn",
@@ -1388,12 +1405,19 @@
   function setParentAuthMode(mode){
     parentAuthMode = mode;
     document.querySelectorAll('#screen-parent-auth .board-tab').forEach(function(t){ t.classList.toggle("active", t.dataset.mode === mode); });
-    var isSignup = mode === "signup";
-    el.parentAuthTitle.textContent = isSignup ? "Create your family" : "Sign in to your family";
+    var isSignup = mode === "signup", isReset = mode === "reset";
+    el.parentAuthTitle.textContent = isReset ? "Choose a new password" : isSignup ? "Create your family" : "Sign in to your family";
     el.parentFamilyName.hidden = !isSignup;
     el.parentInviteCode.hidden = !isSignup;
     el.parentAdminPin.hidden = !isSignup;
-    el.parentAuthSubmit.textContent = isSignup ? "Create Family" : "Sign In";
+    // Reset mode: only the two new-password boxes, no tabs or email.
+    el.parentEmail.hidden = isReset;
+    el.parentPassword2.hidden = !isReset;
+    el.parentPassword.placeholder = isReset ? "New password (6+ characters)" : "Password";
+    el.parentPassword.autocomplete = isReset || isSignup ? "new-password" : "current-password";
+    document.querySelector("#screen-parent-auth .board-tabs").hidden = isReset;
+    el.forgotPasswordBtn.hidden = mode !== "signin";
+    el.parentAuthSubmit.textContent = isReset ? "Save New Password" : isSignup ? "Create Family" : "Sign In";
     el.parentAuthError.textContent = "";
     el.parentAuthHint.hidden = true;
   }
@@ -1440,6 +1464,25 @@
     var password = el.parentPassword.value;
     el.parentAuthError.textContent = "";
     el.parentAuthHint.hidden = true;
+    if (parentAuthMode === "reset"){ await saveNewPassword(password, el.parentPassword2.value); return; }
+    // Already signed in but the family was never created (e.g. right after a
+    // password reset): just finish the family setup, no new account needed.
+    if (parentAuthMode === "signup"){
+      var existing = null;
+      try { existing = await DataLayer.parent.getSession(); } catch(e){}
+      if (existing && existing.user && !(await DataLayer.parent.getFamily(existing.user.id))){
+        var fName = el.parentFamilyName.value.trim(), fCode = el.parentInviteCode.value.trim(), fPin = el.parentAdminPin.value.trim();
+        if (!fName || !fCode || fPin.length < 4){ el.parentAuthError.textContent = "Fill in your family name, invite code, and a PIN of at least 4 digits."; return; }
+        el.parentAuthSubmit.disabled = true;
+        try {
+          await DataLayer.parent.completeSignup(fCode, fName, fPin);
+          await enterParentSession(existing.user.id);
+        } catch(e){
+          el.parentAuthError.textContent = (e && e.message) ? e.message : "Something went wrong — try again.";
+        } finally { el.parentAuthSubmit.disabled = false; }
+        return;
+      }
+    }
     if (!email || !password){ el.parentAuthError.textContent = "Enter your email and password."; return; }
     el.parentAuthSubmit.disabled = true;
     try {
@@ -1471,6 +1514,50 @@
     }
   }
   el.parentAuthSubmit.addEventListener("click", submitParentAuth);
+
+  // ---- forgot password ----
+  // Step 1: email a reset link that comes back to this same page.
+  el.forgotPasswordBtn.addEventListener("click", async function(){
+    var email = el.parentEmail.value.trim();
+    el.parentAuthError.textContent = "";
+    el.parentAuthHint.hidden = true;
+    if (!email){ el.parentAuthError.textContent = "Type your email above first, then click \"Forgot your password?\" again."; el.parentEmail.focus(); return; }
+    el.forgotPasswordBtn.disabled = true;
+    try {
+      await DataLayer.parent.sendPasswordReset(email, location.origin + location.pathname);
+      el.parentAuthHint.hidden = false;
+      el.parentAuthHint.textContent = "If " + email + " has an account, a reset link is on its way. Open it on this computer to choose a new password.";
+    } catch(e){
+      el.parentAuthError.textContent = (e && e.message) ? e.message : "Couldn't send the reset email — try again in a minute.";
+    } finally {
+      el.forgotPasswordBtn.disabled = false;
+    }
+  });
+  // Step 2: the link signs the parent in for recovery; ask for a new password.
+  function openPasswordRecovery(){
+    pendingRecovery = false;
+    el.parentPassword.value = ""; el.parentPassword2.value = "";
+    setParentAuthMode("reset");
+    showScreen("screen-parent-auth");
+    el.parentPassword.focus();
+  }
+  async function saveNewPassword(password, again){
+    if (!password || password.length < 6){ el.parentAuthError.textContent = "Use at least 6 characters."; return; }
+    if (password !== again){ el.parentAuthError.textContent = "Those two passwords don't match."; return; }
+    el.parentAuthSubmit.disabled = true;
+    try {
+      var user = await DataLayer.parent.updatePassword(password);
+      setParentAuthMode("signin");
+      await finishParentSignIn(user.id);
+    } catch(e){
+      el.parentAuthError.textContent = (e && e.message) ? e.message : "Couldn't save the new password — open the reset link again.";
+    } finally {
+      el.parentAuthSubmit.disabled = false;
+    }
+  }
+  sb.auth.onAuthStateChange(function(event){
+    if (event === "PASSWORD_RECOVERY"){ pendingRecovery = true; if (bootDone) openPasswordRecovery(); }
+  });
 
   // =====================================================================
   // LESSON MAP
@@ -2364,7 +2451,9 @@
         if (family){ currentFamily = family; updateParentBadge(); }
       }
     } catch(e){}
-    showScreen("screen-landing");
+    bootDone = true;
+    if (pendingRecovery) openPasswordRecovery();
+    else showScreen("screen-landing");
   })();
 })();
 </script>
