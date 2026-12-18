@@ -66,6 +66,13 @@
   .brand-name{ font-family:'Cormorant Garamond',serif; font-weight:700; font-size:26px; letter-spacing:.2px; }
   .brand-name .drop{ font-size:1.5em; font-weight:700; }
   .nav-actions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .music-group{ display:flex; align-items:center; gap:6px; }
+  .music-controls{ display:flex; align-items:center; gap:6px; }
+  .music-controls[hidden]{ display:none; }
+  .music-skip{ padding-left:10px; padding-right:10px; }
+  #musicVolume{ width:80px; accent-color:var(--gold); }
+  .music-now{ font-size:12px; color:var(--muted); max-width:150px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  @media (max-width:720px){ .music-now{ display:none; } }
   .player-badge{ display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--border); border-radius:999px; padding:6px 8px 6px 6px; }
   .avatar{ width:36px; height:36px; border-radius:50%; background:var(--surface-2); display:flex; align-items:center; justify-content:center; font-size:19px; flex:none; }
   .player-info{ display:flex; flex-direction:column; line-height:1.15; }
@@ -360,7 +367,14 @@
         <button class="ghost-btn" id="parentPortalBtn" type="button">Parent Portal</button>
       </div>
       <button class="ghost-btn" id="muteBtn" type="button" title="Toggle sound">🔊</button>
-      <button class="ghost-btn" id="musicToggleBtn" type="button" title="Toggle background music">🎵 Music Off</button>
+      <div class="music-group">
+        <button class="ghost-btn" id="musicToggleBtn" type="button" title="Play instrumental hymns">🎵 Music Off</button>
+        <span class="music-controls" id="musicControls" hidden>
+          <button class="ghost-btn music-skip" id="musicSkipBtn" type="button" title="Next hymn" aria-label="Next hymn">⏭</button>
+          <input type="range" id="musicVolume" min="0" max="100" step="1" aria-label="Music volume" title="Music volume" />
+          <span class="music-now" id="musicNowPlaying"></span>
+        </span>
+      </div>
       <button class="ghost-btn" id="switchUserBtn" type="button" hidden>Switch User</button>
     </div>
   </header>
@@ -1097,7 +1111,7 @@
 
   // ---------- element refs ----------
   var el = {};
-  ["playerBadge","playerAvatar","playerName","playerStars","leaderboardBtn","parentBadge","parentFamilyLabel","familySealLetter","portalSealLetter","parentPortalBtn","switchUserBtn","muteBtn","musicToggleBtn",
+  ["musicControls","musicSkipBtn","musicVolume","musicNowPlaying","playerBadge","playerAvatar","playerName","playerStars","leaderboardBtn","parentBadge","parentFamilyLabel","familySealLetter","portalSealLetter","parentPortalBtn","switchUserBtn","muteBtn","musicToggleBtn",
    "screen-landing","screen-kid-auth","screen-parent-auth","screen-map","screen-typing","screen-results","screen-leaderboard","screen-admin",
    "goKidBtn","goParentBtn",
    "kidUsername","kidPassword","kidAuthError","kidLoginBtn","kidAuthBackBtn","kidAuthTitle","kidPickPanel","kidPickGrid","kidPickError","kidUseUsernameBtn","kidPickBackBtn","kidPinPanel","kidPinAvatar","kidPinName","kidPinHelp","kidPinInput","kidParentPin","kidNewPin","kidPinError","kidPinGoBtn","kidForgotPinBtn","kidPinBackBtn","kidUserPanel",
@@ -1175,58 +1189,95 @@
   });
   updateMuteIcon();
 
-  // ---------- ambient hymn-style background music ----------
-  // An original, gentle instrumental piece evoking a hymn's warmth — not a
-  // reproduction of a specific hymn (too easy to get a beloved melody's
-  // exact notes wrong from memory, and this can't be listened back to
-  // before shipping). A simple I-vi-IV-V progression, soft sustained pads.
+  // ---------- background music: instrumental hymns ----------
+  // Piano hymn recordings from Pixabay (Pixabay Content License: free to use
+  // in an app, no credit required). Files live in music/. They play in a
+  // shuffled order and stream, so only the current track is downloaded.
   var MUSIC_KEY = "theYoungScribe.musicEnabled";
+  var MUSIC_VOL_KEY = "theYoungScribe.musicVolume";
+  var HYMN_TRACKS = [
+    { file: "be-thou-my-vision.mp3",               title: "Be Thou My Vision" },
+    { file: "be-still-my-soul.mp3",                title: "Be Still, My Soul" },
+    { file: "all-creatures.mp3",                   title: "All Creatures of Our God and King" },
+    { file: "crown-him.mp3",                       title: "Crown Him with Many Crowns" },
+    { file: "praise-to-the-lord.mp3",              title: "Praise to the Lord" },
+    { file: "what-wondrous-love.mp3",              title: "What Wondrous Love Is This" },
+    { file: "children-of-the-heavenly-father.mp3", title: "Children of the Heavenly Father" },
+    { file: "our-god-our-help.mp3",                title: "Our God, Our Help in Ages Past" },
+    { file: "it-is-well.mp3",                      title: "It Is Well with My Soul" },
+    { file: "amazing-grace.mp3",                   title: "Amazing Grace" },
+    { file: "i-surrender-all.mp3",                 title: "I Surrender All" },
+    { file: "jesus-paid-it-all.mp3",               title: "Jesus Paid It All" },
+    { file: "here-is-love.mp3",                    title: "Here Is Love" }
+  ];
   var musicEnabled = false;
   try { var storedMusic = localStorage.getItem(MUSIC_KEY); if (storedMusic !== null) musicEnabled = storedMusic === "1"; } catch(e){}
-  var musicTimer = null;
-  var HYMN_CHORDS = [
-    [293.66, 369.99, 440.00],   // D major
-    [246.94, 293.66, 369.99],   // B minor
-    [196.00, 246.94, 293.66],   // G major
-    [220.00, 277.18, 329.63]    // A major
-  ];
-  var HYMN_CHORD_SECONDS = 4.4;
-  function playHymnChord(freqs, startAt){
-    var ctx = getAudioCtx();
-    if (!ctx) return;
-    freqs.forEach(function(freq){
-      [["sine", 0.05], ["triangle", 0.02]].forEach(function(voice){
-        var osc = ctx.createOscillator();
-        var g = ctx.createGain();
-        osc.type = voice[0];
-        osc.frequency.value = freq;
-        var t0 = ctx.currentTime + startAt;
-        var dur = HYMN_CHORD_SECONDS;
-        g.gain.setValueAtTime(0, t0);
-        g.gain.linearRampToValueAtTime(voice[1], t0 + 1.1);
-        g.gain.linearRampToValueAtTime(voice[1], t0 + dur - 1.3);
-        g.gain.linearRampToValueAtTime(0, t0 + dur);
-        osc.connect(g); g.connect(ctx.destination);
-        osc.start(t0); osc.stop(t0 + dur + 0.1);
-      });
-    });
+  var musicVolume = 0.35;
+  try { var storedVol = parseFloat(localStorage.getItem(MUSIC_VOL_KEY)); if (storedVol >= 0 && storedVol <= 1) musicVolume = storedVol; } catch(e){}
+  var musicAudio = new Audio();
+  musicAudio.preload = "none";
+  var musicQueue = [];
+  var musicTitle = "";
+  var musicNeedsGesture = false;
+  function nextTrack(){
+    if (!musicQueue.length){
+      musicQueue = HYMN_TRACKS.slice();
+      for (var i = musicQueue.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = musicQueue[i]; musicQueue[i] = musicQueue[j]; musicQueue[j] = t; }
+      // Don't repeat the song that just finished.
+      if (musicQueue.length > 1 && musicQueue[0].title === musicTitle) musicQueue.push(musicQueue.shift());
+    }
+    return musicQueue.shift();
   }
-  function scheduleHymnLoop(){
+  function playMusic(skip){
     if (!musicEnabled) return;
-    HYMN_CHORDS.forEach(function(chord, i){ playHymnChord(chord, i * HYMN_CHORD_SECONDS); });
-    musicTimer = setTimeout(scheduleHymnLoop, HYMN_CHORDS.length * HYMN_CHORD_SECONDS * 1000);
+    if (skip || !musicAudio.getAttribute("src")){
+      var track = nextTrack();
+      musicTitle = track.title;
+      musicAudio.src = "music/" + track.file;
+    }
+    musicAudio.volume = musicVolume;
+    var p = musicAudio.play();
+    // Browsers only allow sound after the person clicks or types; try again then.
+    if (p && p.catch) p.catch(function(){ musicNeedsGesture = true; });
+    updateMusicToggle();
   }
+  musicAudio.addEventListener("ended", function(){ playMusic(true); });
+  // A track that fails to load is skipped; if none will load (offline), stop
+  // trying until the music button is pressed again.
+  var musicErrors = 0;
+  musicAudio.addEventListener("playing", function(){ musicErrors = 0; });
+  musicAudio.addEventListener("error", function(){
+    if (!musicEnabled || !musicAudio.getAttribute("src")) return;
+    musicErrors++;
+    if (musicErrors >= 3){ musicErrors = 0; musicAudio.pause(); musicAudio.removeAttribute("src"); musicTitle = "Music couldn't load"; updateMusicToggle(); return; }
+    setTimeout(function(){ playMusic(true); }, 1500);
+  });
+  function resumeMusicOnGesture(){
+    if (musicEnabled && musicNeedsGesture){ musicNeedsGesture = false; playMusic(false); }
+  }
+  document.addEventListener("pointerdown", resumeMusicOnGesture, true);
+  document.addEventListener("keydown", resumeMusicOnGesture, true);
   function updateMusicToggle(){
     el.musicToggleBtn.textContent = musicEnabled ? "🎵 Music On" : "🎵 Music Off";
-    if (musicEnabled && !musicTimer) scheduleHymnLoop();
-    if (!musicEnabled && musicTimer){ clearTimeout(musicTimer); musicTimer = null; }
+    el.musicToggleBtn.title = musicEnabled && musicTitle ? "Now playing: " + musicTitle + " — click to turn off" : "Play instrumental hymns";
+    el.musicControls.hidden = !musicEnabled;
+    el.musicNowPlaying.textContent = musicTitle;
+    el.musicVolume.value = Math.round(musicVolume * 100);
   }
   el.musicToggleBtn.addEventListener("click", function(){
     musicEnabled = !musicEnabled;
     try { localStorage.setItem(MUSIC_KEY, musicEnabled ? "1" : "0"); } catch(e){}
+    if (musicEnabled) playMusic(false); else musicAudio.pause();
     updateMusicToggle();
   });
+  el.musicSkipBtn.addEventListener("click", function(){ playMusic(true); });
+  el.musicVolume.addEventListener("input", function(){
+    musicVolume = el.musicVolume.value / 100;
+    musicAudio.volume = musicVolume;
+    try { localStorage.setItem(MUSIC_VOL_KEY, String(musicVolume)); } catch(e){}
+  });
   updateMusicToggle();
+  if (musicEnabled) playMusic(false);
 
   // ---------- confetti ----------
   var CONFETTI_COLORS = ["#B8860B", "#C0392B", "#2F8F6B", "#2E5C9A", "#6B3FA0"];
