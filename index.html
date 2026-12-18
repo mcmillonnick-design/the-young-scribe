@@ -180,35 +180,49 @@
   .kb-row{ display:flex; gap:6px; }
   .key{ flex:1 0 0; min-width:26px; height:40px; border-radius:7px; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-family:'Courier Prime',monospace; font-size:12px; font-weight:700; color:var(--ink); position:relative; transition:transform .06s ease, box-shadow .12s ease; }
   .key.decor{ color:var(--muted); font-size:10px; font-weight:400; }
-  .key.active{ background:var(--accent); color:#fff; transform:scale(1.12) translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,.25); z-index:2; }
-  .key.active.shiftkey{ background:var(--ink); }
+  .key.active{ background:var(--finger-color,var(--accent)); color:#fff; transform:scale(1.12) translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,.25); z-index:2; }
+  .key.active.shiftkey{ background:var(--finger-color,var(--ink)); color:#fff; }
   .kb-legend{ display:flex; flex-wrap:wrap; gap:8px 14px; padding:2px 4px 0; font-size:11px; color:var(--muted); }
   .kb-legend span{ display:inline-flex; align-items:center; gap:5px; }
   .kb-legend i{ width:10px; height:10px; border-radius:3px; display:inline-block; background:var(--dot,var(--accent)); }
   .kb-toolbar{ display:flex; justify-content:flex-end; }
 
-  /* ---- Hand overlay: each pad is placed by JavaScript at the exact
-     measured position of its home key (no guessed percentages, so it
-     can't drift out of alignment with the real rendered layout). The
-     active finger glows and casts a light trail upward toward its key. ---- */
+  /* ---- Resting hands (typing.com style): two see-through hands drawn in
+     SVG with every fingertip on its measured home key. The hands never
+     move. Only the finger that should press the next key lights up in its
+     color, with a dotted line showing the reach out to that key. ---- */
   .kb-wrap{ position:relative; }
-  .hands-overlay{ position:absolute; inset:0; pointer-events:none; z-index:5; opacity:1; transition:opacity .25s ease; overflow:hidden; }
-  .hands-overlay.hands-hidden{ opacity:0; }
-  .finger-pad{
-    position:absolute; left:0; bottom:0; width:26px; height:44px; margin-left:-13px;
-    border-radius:13px 13px 40% 40%; box-sizing:border-box;
-    background:color-mix(in srgb, var(--fc,var(--muted)) 30%, transparent);
-    border:1.5px solid color-mix(in srgb, var(--fc,var(--muted)) 62%, transparent);
-    transition:left .15s ease, bottom .15s ease, background .18s ease, border-color .18s ease;
-  }
-  .finger-pad.thumb-pad{ width:30px; height:22px; margin-left:-15px; border-radius:12px; }
-  .finger-pad.active{ background:color-mix(in srgb, var(--fc) 80%, transparent); border-color:var(--fc); }
-  .finger-pad.active::after{
-    content:""; position:absolute; left:12%; right:12%; bottom:100%; height:65%;
-    background:linear-gradient(to top, color-mix(in srgb, var(--fc) 55%, transparent), transparent);
-    filter:blur(2px);
-  }
-  @media (prefers-reduced-motion: reduce){ .finger-pad{ transition:none; } }
+  .kb-wrap.with-hands{ padding-bottom:92px; }
+  .hands-overlay{ position:absolute; inset:0; pointer-events:none; z-index:5; overflow:hidden; border-radius:14px; -webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 70px), transparent); mask-image:linear-gradient(to bottom, #000 calc(100% - 70px), transparent); }
+  .hands-overlay.hands-hidden{ display:none; }
+  .kb-wrap.with-hands .key.active{ transform:none; color:transparent; }
+  .kb-wrap.with-hands .key.active.shiftkey{ color:#fff; }
+  .hands-overlay svg{ position:absolute; left:0; top:0; width:100%; height:100%; }
+  .finger-cue{ display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px 10px; min-height:36px; font-family:'Cormorant Garamond',serif; font-weight:700; font-size:19px; color:var(--ink); text-align:center; }
+  .finger-cue .dot{ width:14px; height:14px; border-radius:50%; background:var(--cue,var(--accent)); flex:none; }
+  .finger-cue .cue-finger{ color:var(--cue,var(--accent)); }
+  .finger-cue kbd{ font-family:'Courier Prime',monospace; font-size:17px; padding:2px 10px; border-radius:7px; background:var(--cue,var(--accent)); color:#fff; }
+  .finger-cue .cue-shift{ font-size:15px; color:var(--muted); }
+
+  /* ---- Warm-up: big one-key-at-a-time tiles before the main copy ---- */
+  .warmup{ position:relative; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px 18px 16px; display:flex; flex-direction:column; align-items:center; gap:14px; cursor:text; }
+  .warmup[hidden]{ display:none; }
+  .warmup-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; flex-wrap:wrap; }
+  .warmup-title{ font-family:'Cormorant Garamond',serif; font-weight:700; font-size:21px; }
+  .warmup-sub{ font-family:'Courier Prime',monospace; font-size:13px; color:var(--muted); font-weight:400; margin-left:8px; }
+  .warm-dots{ display:flex; gap:6px; }
+  .warm-dots i{ width:11px; height:11px; border-radius:50%; background:var(--surface-2); border:1px solid var(--border); }
+  .warm-dots i.done{ background:var(--good); border-color:var(--good); }
+  .warm-dots i.now{ background:var(--accent); border-color:var(--accent); }
+  .warm-tiles{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .warm-tile{ width:clamp(40px,8vw,64px); height:clamp(52px,10vw,76px); border-radius:10px; border:2px solid var(--border); background:var(--paper); display:flex; align-items:center; justify-content:center; font-family:'Courier Prime',monospace; font-weight:700; font-size:clamp(22px,4.4vw,36px); color:var(--ink); transition:background .12s ease, border-color .12s ease, color .12s ease, transform .12s ease; }
+  .warm-tile.now{ background:var(--tile,var(--accent)); border-color:var(--tile,var(--accent)); color:#fff; transform:translateY(-4px); box-shadow:0 6px 14px rgba(0,0,0,.22); }
+  .warm-tile.done{ background:color-mix(in srgb, var(--good) 16%, var(--surface)); border-color:var(--good); color:var(--good); }
+  .warm-tile.miss{ animation:tileShake .3s ease; background:color-mix(in srgb, var(--bad) 22%, var(--surface)); border-color:var(--bad); color:var(--bad); }
+  @keyframes tileShake{ 0%,100%{ transform:translateX(0); } 25%{ transform:translateX(-6px); } 75%{ transform:translateX(6px); } }
+  @media (prefers-reduced-motion: reduce){ .warm-tile.miss{ animation:none; } .warm-tile.now{ transform:none; } }
+  .warmup-hint{ font-size:14px; color:var(--muted); font-style:italic; margin:0; text-align:center; }
+  #screen-typing.warming .main-only{ display:none !important; }
 
   /* ---- Results ---- */
   .results-card{ padding:28px 24px; display:flex; flex-direction:column; align-items:center; gap:14px; text-align:center; position:relative; overflow:hidden; }
@@ -389,41 +403,43 @@
           <h2 id="typingTitle">First Letters</h2>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn-primary" id="finishLessonBtn" type="button">🏁 Finish</button>
+          <button class="btn-primary main-only" id="finishLessonBtn" type="button">🏁 Finish</button>
           <button class="btn-secondary" id="quitLessonBtn" type="button">← Back to the Path</button>
         </div>
       </div>
       <p class="lesson-note" id="lessonNote"></p>
 
-      <div class="stats-strip">
+      <div class="warmup" id="warmupPanel" hidden>
+        <div class="warmup-head">
+          <div class="warmup-title">🔥 Warm-up<span class="warmup-sub" id="warmRoundLabel"></span></div>
+          <div class="warm-dots" id="warmDots"></div>
+          <button class="ghost-btn" id="warmSkipBtn" type="button" hidden>Skip warm-up →</button>
+        </div>
+        <div class="warm-tiles" id="warmTiles"></div>
+        <p class="warmup-hint">Keep your fingers resting on the home row. Reach out, tap the key, and come right back home.</p>
+        <input class="type-input" id="warmInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+        <div class="type-overlay" id="warmOverlay">Touch here to start your warm-up 🔥</div>
+      </div>
+
+      <div class="stats-strip main-only">
         <div class="stat-tile"><div class="v mono" id="statWpm">0</div><div class="l">WPM</div></div>
         <div class="stat-tile"><div class="v mono" id="statAcc">100%</div><div class="l">Accuracy</div></div>
         <div class="stat-tile"><div class="v mono" id="statTime">0:00</div><div class="l">Time</div></div>
         <div class="stat-tile"><div class="v mono" id="statErr">0</div><div class="l">Mistakes</div></div>
       </div>
 
-      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-track main-only"><div class="progress-fill" id="progressFill"></div></div>
 
-      <div class="type-field" id="typeField">
+      <div class="type-field main-only" id="typeField">
         <div class="type-text mono" id="typeText"></div>
         <input class="type-input" id="typeInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
         <div class="type-overlay" id="typeOverlay">Touch here, then start copying the words below.</div>
       </div>
-      <p class="verse-refs" id="verseRefs" hidden></p>
+      <p class="verse-refs main-only" id="verseRefs" hidden></p>
 
-      <div class="kb-wrap">
-        <div class="hands-overlay" id="handsOverlay">
-          <div class="finger-pad" data-finger="lp" style="--fc:var(--f-lp)"></div>
-          <div class="finger-pad" data-finger="lr" style="--fc:var(--f-lr)"></div>
-          <div class="finger-pad" data-finger="lm" style="--fc:var(--f-lm)"></div>
-          <div class="finger-pad" data-finger="li" style="--fc:var(--f-li)"></div>
-          <div class="finger-pad" data-finger="ri" style="--fc:var(--f-ri)"></div>
-          <div class="finger-pad" data-finger="rm" style="--fc:var(--f-rm)"></div>
-          <div class="finger-pad" data-finger="rr" style="--fc:var(--f-rr)"></div>
-          <div class="finger-pad" data-finger="rp" style="--fc:var(--f-rp)"></div>
-          <div class="finger-pad thumb-pad" data-finger="th" data-side="l" style="--fc:var(--f-th)"></div>
-          <div class="finger-pad thumb-pad" data-finger="th" data-side="r" style="--fc:var(--f-th)"></div>
-        </div>
+      <div class="finger-cue" id="fingerCue" aria-live="polite"></div>
+      <div class="kb-wrap with-hands" id="kbWrap">
+        <div class="hands-overlay" id="handsOverlay"><svg id="handsSvg" aria-hidden="true"></svg></div>
         <div class="kb" id="virtualKeyboard"></div>
       </div>
       <div class="kb-toolbar">
@@ -931,6 +947,7 @@
    "lessonPath","typingEyebrow","typingTitle","lessonNote","quitLessonBtn","finishLessonBtn",
    "statWpm","statAcc","statTime","statErr","progressFill",
    "typeField","typeText","typeInput","typeOverlay","verseRefs","virtualKeyboard","handsOverlay","handsToggleBtn",
+   "kbWrap","handsSvg","fingerCue","warmupPanel","warmRoundLabel","warmDots","warmSkipBtn","warmTiles","warmInput","warmOverlay",
    "resultsEyebrow","starsRow","resultsMsg","resWpm","resAcc","resTime","resultsRefs","badgeRow",
    "retryBtn","nextBtn","mapBtn",
    "boardTabs","boardRows","closeLeaderboardBtn",
@@ -1355,83 +1372,296 @@
   }
   buildKeyboard();
 
-  // Position each finger pad at the exact measured location of its home
-  // key, so alignment never depends on guessing the flex layout's math.
+  // ---- Resting hands ------------------------------------------------
+  // Measured from layout (offsetLeft/offsetTop, which ignore the "pop"
+  // transform on the active key) so fingertips sit exactly on A S D F /
+  // J K L ; whatever the screen size. The hands never move: only the
+  // finger that should press the next key lights up.
   var HOME_KEY = { lp:"a", lr:"s", lm:"d", li:"f", ri:"j", rm:"k", rr:"l", rp:";" };
-  function placeFingerPad(fingerId, keyChar, side, xOffset){
-    var overlayRect = el.handsOverlay.getBoundingClientRect();
-    if (!overlayRect.width) return;
-    var keyEl = el.virtualKeyboard.querySelector('.key[data-key="' + keyChar.replace(/["\\]/g,"\\$&") + '"]');
-    if (!keyEl) return;
-    var r = keyEl.getBoundingClientRect();
-    var x = r.left - overlayRect.left + r.width / 2 + (xOffset || 0);
-    var bottomPx = overlayRect.bottom - r.top;
-    var selector = '.finger-pad[data-finger="' + fingerId + '"]' + (side ? '[data-side="' + side + '"]' : ":not([data-side])");
-    el.handsOverlay.querySelectorAll(selector).forEach(function(pad){
-      pad.style.left = x + "px";
-      pad.style.bottom = bottomPx + "px";
-    });
-  }
-  function positionHandsAtRest(){
-    Object.keys(HOME_KEY).forEach(function(f){ placeFingerPad(f, HOME_KEY[f]); });
-    placeFingerPad("th", " ", "l", -20);
-    placeFingerPad("th", " ", "r", 20);
-  }
-  window.addEventListener("resize", function(){
-    if (!el["screen-typing"].hidden) positionHandsAtRest();
-  });
-
-  function clearKeyHighlights(){
-    el.virtualKeyboard.querySelectorAll(".key.active").forEach(function(k){ k.classList.remove("active","shiftkey"); });
-    el.handsOverlay.querySelectorAll(".active").forEach(function(k){ k.classList.remove("active"); });
-  }
-  function highlightNextKey(ch){
-    clearKeyHighlights();
-    positionHandsAtRest();
-    if (ch === undefined) return;
-    var needsShift = false;
-    var base = ch;
-    if (ch >= "A" && ch <= "Z"){ base = ch.toLowerCase(); needsShift = true; }
-    else if (SHIFT_MAP[ch]){ base = SHIFT_MAP[ch]; needsShift = true; }
-    var keyEl = el.virtualKeyboard.querySelector('.key[data-key="' + base.replace(/["\\]/g,"\\$&") + '"]');
-    if (keyEl) keyEl.classList.add("active");
-    var f = FINGER[base];
-    if (f){
-      if (base !== " ") placeFingerPad(f, base);
-      el.handsOverlay.querySelectorAll('[data-finger="' + f + '"]').forEach(function(part){ part.classList.add("active"); });
-    }
-    if (needsShift){
-      var shiftId = (f && f.charAt(0) === "l") ? "shiftR" : "shiftL";
-      var shiftEl = el.virtualKeyboard.querySelector('.key[data-id="' + shiftId + '"]');
-      if (shiftEl) shiftEl.classList.add("active","shiftkey");
-      var shiftFinger = shiftId === "shiftL" ? "lp" : "rp";
-      if (shiftEl){
-        var overlayRect = el.handsOverlay.getBoundingClientRect();
-        var sr = shiftEl.getBoundingClientRect();
-        var sx = sr.left - overlayRect.left + sr.width / 2;
-        var sBottom = overlayRect.bottom - sr.top;
-        el.handsOverlay.querySelectorAll('.finger-pad[data-finger="' + shiftFinger + '"]').forEach(function(pad){
-          pad.style.left = sx + "px";
-          pad.style.bottom = sBottom + "px";
-          pad.classList.add("active");
-        });
-      }
-    }
-  }
+  var FINGER_NAME = { lp:"left pinky", lr:"left ring finger", lm:"left middle finger", li:"left index finger",
+    ri:"right index finger", rm:"right middle finger", rr:"right ring finger", rp:"right pinky", th:"thumb" };
+  var FINGER_WIDTH = { lp:.64, lr:.72, lm:.76, li:.78, ri:.78, rm:.76, rr:.72, rp:.64 };
+  var FINGER_DROP = { lp:-.45, lr:-.12, lm:0, li:-.08, ri:-.08, rm:0, rr:-.12, rp:-.45 }; // knuckle height, in rows
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var handGeom = null;
+  var lastCueChar;
 
   var HANDS_KEY = "theYoungScribe.handsVisible";
   var handsVisible = true;
   try { var storedHands = localStorage.getItem(HANDS_KEY); if (storedHands !== null) handsVisible = storedHands === "1"; } catch(e){}
+
+  function keyElFor(k){ return el.virtualKeyboard.querySelector('.key[data-key="' + k.replace(/["\\]/g,"\\$&") + '"]'); }
+  function keyBox(keyEl){
+    if (!keyEl) return null;
+    var x = keyEl.offsetLeft - el.virtualKeyboard.scrollLeft, y = keyEl.offsetTop;
+    var w = keyEl.offsetWidth, h = keyEl.offsetHeight;
+    return { left:x, top:y, w:w, h:h, x:x + w / 2, y:y + h / 2, bottom:y + h, label:keyEl.textContent };
+  }
+  function svgEl(tag, attrs, style){
+    var n = document.createElementNS(SVGNS, tag);
+    for (var a in attrs) n.setAttribute(a, attrs[a]);
+    if (style) n.setAttribute("style", style);
+    return n;
+  }
+
+  function measureHands(){
+    var W = el.kbWrap.clientWidth, H = el.kbWrap.clientHeight;
+    var a = keyBox(keyElFor("a")), z = keyBox(keyElFor("z")), space = keyBox(keyElFor(" "));
+    if (!W || !a || !a.w || !z || !space) return null;
+    var pitch = z.y - a.y, kw = a.w;
+    var palmTop = space.bottom + pitch * 0.3;
+    var g = { W:W, H:H, fingers:[], palms:[] };
+    [["lp","lr","lm","li"], ["ri","rm","rr","rp"]].forEach(function(ids, sideIdx){
+      var tips = ids.map(function(f){ return keyBox(keyElFor(HOME_KEY[f])); });
+      var cx = tips.reduce(function(s, t){ return s + t.x; }, 0) / tips.length;
+      var xs = [];
+      ids.forEach(function(f, i){
+        var t = tips[i];
+        var bx = t.x + (cx - t.x) * 0.2, by = palmTop + pitch * FINGER_DROP[f];
+        g.fingers.push({ f:f, x1:t.x, y1:t.y - t.h * 0.12, x2:bx, y2:by, w:kw * FINGER_WIDTH[f] });
+        xs.push(bx);
+      });
+      var left = Math.min.apply(null, xs) - kw * 0.42, right = Math.max.apply(null, xs) + kw * 0.42;
+      var top = palmTop - pitch * 0.15, r = kw * 0.55, bottom = H + 40, inset = kw * 0.35;
+      g.palms.push("M" + left + "," + (top + r) + " Q" + left + "," + top + " " + (left + r) + "," + top +
+        " L" + (right - r) + "," + top + " Q" + right + "," + top + " " + right + "," + (top + r) +
+        " L" + (right - inset) + "," + bottom + " L" + (left + inset) + "," + bottom + " Z");
+      // Thumb: from the inner corner of the palm up onto the space bar.
+      var inner = sideIdx === 0 ? right : left, dir = sideIdx === 0 ? 1 : -1;
+      g.fingers.push({ f:"th", x1:inner + dir * kw * 0.95, y1:space.y, x2:inner - dir * kw * 0.25, y2:top + pitch * 1.15, w:kw * 0.8 });
+    });
+    return g;
+  }
+
+  function ringAround(svg, box, color){
+    if (!box) return;
+    svg.appendChild(svgEl("rect", { x:box.left - 4, y:box.top - 4, width:box.w + 8, height:box.h + 8, rx:10, fill:"none", "stroke-width":3.5 },
+      "stroke:" + color));
+    // Repaint the key's letter on top so a lit finger never hides it.
+    if (box.label && box.label.length <= 2){
+      var t = svgEl("text", { x:box.x, y:box.y, "text-anchor":"middle", "dominant-baseline":"central", fill:"#fff",
+        "font-family":"'Courier Prime',monospace", "font-weight":"700", "font-size":Math.max(13, box.h * 0.4) });
+      t.textContent = box.label;
+      svg.appendChild(t);
+    }
+  }
+
+  function drawHands(finger, targetBox, shiftBox, shiftFinger){
+    var svg = el.handsSvg;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    if (!handsVisible) return;
+    if (!handGeom) handGeom = measureHands();
+    var g = handGeom;
+    if (!g) return;
+    svg.setAttribute("viewBox", "0 0 " + g.W + " " + g.H);
+    // Outline layer, then skin layer, inside one translucent group so the
+    // overlapping fingers and palm blend into one smooth hand shape.
+    var skin = svgEl("g", { opacity:"0.4" });
+    g.palms.forEach(function(d){ skin.appendChild(svgEl("path", { d:d, fill:"#E9C6A2", stroke:"#7A5236", "stroke-width":5, "stroke-linejoin":"round" })); });
+    g.fingers.forEach(function(s){ skin.appendChild(svgEl("line", { x1:s.x1, y1:s.y1, x2:s.x2, y2:s.y2, stroke:"#7A5236", "stroke-width":s.w + 5, "stroke-linecap":"round" })); });
+    g.palms.forEach(function(d){ skin.appendChild(svgEl("path", { d:d, fill:"#E9C6A2" })); });
+    g.fingers.forEach(function(s){
+      skin.appendChild(svgEl("line", { x1:s.x1, y1:s.y1, x2:s.x2, y2:s.y2, stroke:"#E9C6A2", "stroke-width":s.w, "stroke-linecap":"round" }));
+    });
+    g.fingers.forEach(function(s){
+      if (s.f === "th") return;
+      skin.appendChild(svgEl("ellipse", { cx:s.x1, cy:s.y1 - s.w * 0.08, rx:s.w * 0.27, ry:s.w * 0.33, fill:"#FBEBDD" }));
+    });
+    svg.appendChild(skin);
+
+    function light(f){
+      var color = "var(" + FINGER_VAR[f] + ")";
+      g.fingers.forEach(function(s){
+        if (s.f !== f) return;
+        svg.appendChild(svgEl("line", { x1:s.x1, y1:s.y1, x2:s.x2, y2:s.y2, "stroke-width":s.w, "stroke-linecap":"round", opacity:"0.62" }, "stroke:" + color));
+      });
+      return color;
+    }
+    if (finger){
+      var color = light(finger);
+      if (finger !== "th" && targetBox){
+        // Dotted "reach" path from the resting fingertip to the key's edge.
+        var tip = g.fingers.filter(function(s){ return s.f === finger; })[0];
+        var dist = tip ? Math.hypot(tip.x1 - targetBox.x, tip.y1 - targetBox.y) : 0;
+        if (dist > targetBox.w * 0.6){
+          var stop = (dist - targetBox.h * 0.6) / dist;
+          svg.appendChild(svgEl("line", { x1:tip.x1, y1:tip.y1, x2:tip.x1 + (targetBox.x - tip.x1) * stop, y2:tip.y1 + (targetBox.y - tip.y1) * stop,
+            "stroke-width":4, "stroke-linecap":"round", "stroke-dasharray":"1 8" }, "stroke:" + color));
+        }
+      }
+      ringAround(svg, targetBox, color);
+    }
+    if (shiftFinger) ringAround(svg, shiftBox, light(shiftFinger));
+  }
+
+  function setFingerCue(ch, f, shiftFinger){
+    if (ch === undefined || !f){ el.fingerCue.innerHTML = ""; return; }
+    el.fingerCue.style.setProperty("--cue", "var(" + FINGER_VAR[f] + ")");
+    var label = ch === " " ? "Space" : ch.toUpperCase();
+    var who = f === "th" ? "either thumb" : "your " + FINGER_NAME[f];
+    var html = '<span class="dot"></span><span>Use <span class="cue-finger">' + who + '</span> for</span> <kbd>' +
+      label.replace(/&/g,"&amp;").replace(/</g,"&lt;") + '</kbd>';
+    if (shiftFinger) html += '<span class="cue-shift">while your ' + FINGER_NAME[shiftFinger] + ' holds Shift</span>';
+    el.fingerCue.innerHTML = html;
+  }
+
+  function clearKeyHighlights(){
+    el.virtualKeyboard.querySelectorAll(".key.active").forEach(function(k){ k.classList.remove("active","shiftkey"); });
+  }
+  function highlightNextKey(ch){
+    lastCueChar = ch;
+    clearKeyHighlights();
+    if (ch === undefined){ drawHands(null); setFingerCue(); return; }
+    var needsShift = false;
+    var base = ch;
+    if (ch >= "A" && ch <= "Z"){ base = ch.toLowerCase(); needsShift = true; }
+    else if (SHIFT_MAP[ch]){ base = SHIFT_MAP[ch]; needsShift = true; }
+    var keyEl = keyElFor(base);
+    if (keyEl) keyEl.classList.add("active");
+    var f = FINGER[base];
+    var shiftEl = null, shiftFinger = null;
+    if (needsShift){
+      var shiftId = (f && f.charAt(0) === "l") ? "shiftR" : "shiftL";
+      shiftEl = el.virtualKeyboard.querySelector('.key[data-id="' + shiftId + '"]');
+      if (shiftEl){
+        shiftFinger = shiftId === "shiftL" ? "lp" : "rp";
+        shiftEl.style.setProperty("--finger-color", "var(" + FINGER_VAR[shiftFinger] + ")");
+        shiftEl.classList.add("active","shiftkey");
+      }
+    }
+    drawHands(f, keyBox(keyEl), keyBox(shiftEl), shiftFinger);
+    setFingerCue(ch, f, shiftFinger);
+  }
+  function relayoutHands(){
+    handGeom = null;
+    if (!el["screen-typing"].hidden) highlightNextKey(lastCueChar);
+  }
+  window.addEventListener("resize", relayoutHands);
+  if (window.ResizeObserver) new ResizeObserver(relayoutHands).observe(el.virtualKeyboard);
+
   function updateHandsToggle(){
     el.handsOverlay.classList.toggle("hands-hidden", !handsVisible);
+    el.kbWrap.classList.toggle("with-hands", handsVisible);
     el.handsToggleBtn.textContent = handsVisible ? "🖐️ Hide Hands" : "🖐️ Show Hands";
   }
   el.handsToggleBtn.addEventListener("click", function(){
     handsVisible = !handsVisible;
     try { localStorage.setItem(HANDS_KEY, handsVisible ? "1" : "0"); } catch(e){}
     updateHandsToggle();
+    relayoutHands();
   });
   updateHandsToggle();
+
+  // =====================================================================
+  // WARM-UP — like typing.com: big tiles, one key at a time, reaching out
+  // from the home row and back, before the real copying begins.
+  // =====================================================================
+  var warm = null;
+  var warmedUp = {};
+  var HOME_PAIRS = [["f","j"],["d","k"],["s","l"],["a",";"]];
+  function homeUnit(p){ return { tiles:[p[0],p[0],p[1],p[1]], label:p[0].toUpperCase() + " and " + p[1].toUpperCase() }; }
+  function reachUnit(k){
+    var h = HOME_KEY[FINGER[k]];
+    if (!h || h === k) return null;
+    return { tiles:[h,k,h,k], label:h.toUpperCase() + " → " + k.toUpperCase() };
+  }
+  function topReachLetters(text, n){
+    var counts = {};
+    text.toLowerCase().replace(/[^a-z]/g, "").split("").forEach(function(c){
+      if ("asdfjkl".indexOf(c) === -1) counts[c] = (counts[c] || 0) + 1;
+    });
+    return Object.keys(counts).sort(function(a, b){ return counts[b] - counts[a]; }).slice(0, n);
+  }
+  function buildWarmupRounds(lesson){
+    var units = [];
+    if (lesson.type === "chars"){
+      HOME_PAIRS.forEach(function(p){ if (lesson.keys.indexOf(p[0]) >= 0 || lesson.keys.indexOf(p[1]) >= 0) units.push(homeUnit(p)); });
+      lesson.keys.forEach(function(k){ var u = reachUnit(k); if (u) units.push(u); });
+    } else {
+      var text = lesson.type === "words" ? lesson.words.join(" ")
+        : lesson.type === "passage" ? lesson.text
+        : (lesson.sentences || []).map(function(x){ return x.text; }).join(" ");
+      units.push(homeUnit(HOME_PAIRS[0]), homeUnit(HOME_PAIRS[1]));
+      topReachLetters(text, 3).forEach(function(k){ var u = reachUnit(k); if (u) units.push(u); });
+    }
+    var rounds = [];
+    if (units.length <= 5){
+      units.forEach(function(u){ rounds.push({ tiles:u.tiles.concat(u.tiles), label:u.label }); });
+    } else {
+      for (var i = 0; i < units.length; i += 2){
+        var a = units[i], b = units[i + 1];
+        rounds.push(b ? { tiles:a.tiles.concat(b.tiles), label:a.label + "  ·  " + b.label } : { tiles:a.tiles.concat(a.tiles), label:a.label });
+      }
+    }
+    return rounds.slice(0, 6);
+  }
+  function renderWarmRound(){
+    var round = warm.rounds[warm.r];
+    el.warmRoundLabel.textContent = "Round " + (warm.r + 1) + " of " + warm.rounds.length + "  ·  " + round.label;
+    el.warmDots.innerHTML = warm.rounds.map(function(_, i){
+      return '<i class="' + (i < warm.r ? "done" : i === warm.r ? "now" : "") + '"></i>';
+    }).join("");
+    el.warmTiles.innerHTML = "";
+    round.tiles.forEach(function(k, i){
+      var t = document.createElement("div");
+      t.className = "warm-tile" + (i === warm.i ? " now" : "");
+      t.textContent = k;
+      t.style.setProperty("--tile", "var(" + FINGER_VAR[FINGER[k]] + ")");
+      el.warmTiles.appendChild(t);
+    });
+    highlightNextKey(round.tiles[warm.i]);
+  }
+  function startWarmup(){
+    var def = currentLesson.def;
+    var rounds = buildWarmupRounds(def);
+    if (!rounds.length){ endWarmup(false); return; }
+    warm = { rounds:rounds, r:0, i:0, busy:false };
+    el["screen-typing"].classList.add("warming");
+    el.warmupPanel.hidden = false;
+    el.warmSkipBtn.hidden = !warmedUp[def.id];
+    el.warmOverlay.hidden = false;
+    renderWarmRound();
+    el.warmInput.focus();
+    if (document.activeElement === el.warmInput) el.warmOverlay.hidden = true;
+  }
+  function endWarmup(completed){
+    if (completed){ warmedUp[currentLesson.def.id] = true; playLevelUp(); }
+    warm = null;
+    el["screen-typing"].classList.remove("warming");
+    el.warmupPanel.hidden = true;
+    highlightNextKey(currentText[0]);
+    if (completed) el.typeOverlay.textContent = "Warmed up! Touch here, then start copying the words below.";
+    el.typeInput.focus();
+    if (document.activeElement === el.typeInput) el.typeOverlay.hidden = true;
+  }
+  el.warmupPanel.addEventListener("click", function(e){ if (e.target !== el.warmSkipBtn) el.warmInput.focus(); });
+  el.warmInput.addEventListener("focus", function(){ el.warmOverlay.hidden = true; });
+  el.warmInput.addEventListener("blur", function(){ if (warm) el.warmOverlay.hidden = false; });
+  el.warmSkipBtn.addEventListener("click", function(){ if (warm) endWarmup(false); });
+  el.warmInput.addEventListener("keydown", function(e){
+    if (!warm || e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    if (warm.busy) return;
+    var round = warm.rounds[warm.r];
+    var tile = el.warmTiles.children[warm.i];
+    if (e.key.toLowerCase() !== round.tiles[warm.i]){
+      tile.classList.remove("miss"); void tile.offsetWidth; tile.classList.add("miss");
+      if (soundEnabled) tone(180, 0, 0.12, "triangle", 0.08);
+      return;
+    }
+    tile.classList.remove("now","miss"); tile.classList.add("done");
+    warm.i++;
+    if (warm.i < round.tiles.length){
+      el.warmTiles.children[warm.i].classList.add("now");
+      highlightNextKey(round.tiles[warm.i]);
+      return;
+    }
+    warm.r++; warm.i = 0;
+    if (warm.r >= warm.rounds.length){ endWarmup(true); return; }
+    if (soundEnabled) tone(880, 0, 0.18, "sine", 0.1);
+    warm.busy = true;
+    setTimeout(function(){ if (!warm) return; warm.busy = false; renderWarmRound(); }, 380);
+  });
 
   // =====================================================================
   // TYPING STAGE
@@ -1457,7 +1687,8 @@
     updateStats(0, 100, 0);
     if (timerInterval) clearInterval(timerInterval);
     showScreen("screen-typing");
-    highlightNextKey(currentText[0]);
+    handGeom = null;
+    startWarmup();
   }
 
   function renderTypeText(){
@@ -1634,7 +1865,7 @@
     }, afterStars);
   }
 
-  el.quitLessonBtn.addEventListener("click", async function(){ clearInterval(timerInterval); await renderLessonMap(); showScreen("screen-map"); });
+  el.quitLessonBtn.addEventListener("click", async function(){ clearInterval(timerInterval); warm = null; await renderLessonMap(); showScreen("screen-map"); });
   el.finishLessonBtn.addEventListener("click", function(){
     if (finished || el.typeInput.value.length === 0) return;
     finishLesson();
