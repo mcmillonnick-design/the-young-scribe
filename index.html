@@ -51,9 +51,12 @@
   @keyframes driftC{ 0%,100%{ transform:translate(0,0);} 50%{ transform:translate(4vw,-5vh);} }
   @media (prefers-reduced-motion: reduce){ .ambient span{ animation:none; } }
 
-  .brand-name .drop{ background-image:linear-gradient(100deg, var(--gold) 30%, #fff6d8 50%, var(--gold) 70%); background-size:220% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:shimmer 5s linear infinite; }
+  .brand-name .drop, .shimmer-text{ background-image:linear-gradient(100deg, var(--gold) 30%, #fff6d8 50%, var(--gold) 70%); background-size:220% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:shimmer 5s linear infinite; }
   @keyframes shimmer{ 0%{ background-position:200% 0; } 100%{ background-position:-200% 0; } }
-  @media (prefers-reduced-motion: reduce){ .brand-name .drop{ animation:none; background:none; -webkit-text-fill-color:initial; color:var(--gold); } }
+  @media (prefers-reduced-motion: reduce){ .brand-name .drop, .shimmer-text{ animation:none; background:none; -webkit-text-fill-color:initial; color:var(--gold); } }
+
+  .family-seal{ width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--surface-2); border:1.5px solid var(--gold); flex:none; }
+  .family-seal .shimmer-text{ font-family:'Cormorant Garamond',serif; font-weight:700; font-size:17px; }
 
   .app{ max-width:1000px; margin:0 auto; padding:20px 16px 48px; display:flex; flex-direction:column; gap:20px; position:relative; }
 
@@ -68,6 +71,17 @@
   .player-info{ display:flex; flex-direction:column; line-height:1.15; }
   .player-name{ font-weight:700; font-size:14px; font-family:'Crimson Pro',serif; }
   .player-stars{ font-size:12px; color:var(--muted); font-family:'Courier Prime',monospace; }
+  /* Daily practice ring: fills toward the 20-minute goal, gold when met. */
+  .goal-chip{ display:flex; align-items:center; gap:6px; padding-left:10px; border-left:1px solid var(--border); }
+  .goal-ring{ width:30px; height:30px; transform:rotate(-90deg); flex:none; }
+  .goal-track{ fill:none; stroke:var(--surface-2); stroke-width:4; }
+  .goal-fill{ fill:none; stroke:var(--f-li); stroke-width:4; stroke-linecap:round; stroke-dasharray:94.25; stroke-dashoffset:94.25; transition:stroke-dashoffset .4s ease, stroke .3s ease; }
+  .goal-chip.met .goal-fill{ stroke:var(--gold); }
+  .goal-text{ display:flex; flex-direction:column; line-height:1.15; }
+  .goal-min{ font-weight:700; font-size:13px; font-family:'Courier Prime',monospace; }
+  .goal-chip.met .goal-min{ color:var(--accent-ink); }
+  .goal-label{ font-size:11px; color:var(--muted); }
+  .badge.goal{ background:color-mix(in srgb, var(--f-lm) 16%, var(--surface)); border:1px solid var(--f-lm); color:var(--f-lm); }
 
   .ghost-btn{ background:transparent; border:1px solid var(--border); color:var(--ink); border-radius:999px; padding:8px 14px; font-weight:700; font-size:13px; cursor:pointer; font-family:'Crimson Pro',serif; }
   .ghost-btn:hover{ border-color:var(--accent); color:var(--accent-ink); }
@@ -83,7 +97,9 @@
   .btn-secondary:active{ transform:translateY(3px); box-shadow:0 0 0 var(--border); }
   .btn-danger{ font-family:'Cormorant Garamond',serif; font-weight:700; font-size:15px; color:var(--bad); background:transparent; border:1px solid var(--bad); border-radius:8px; padding:8px 14px; cursor:pointer; }
 
-  .screen{ display:flex; flex-direction:column; gap:22px; }
+  .screen{ display:flex; flex-direction:column; gap:22px; animation:screenIn .4s ease both; }
+  @keyframes screenIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:translateY(0); } }
+  @media (prefers-reduced-motion: reduce){ .screen{ animation:none; } }
   .eyebrow{ font-family:'Courier Prime',monospace; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
   .error-banner{ background:color-mix(in srgb, var(--bad) 14%, transparent); border:1px solid var(--bad); color:var(--bad); border-radius:10px; padding:12px 16px; font-size:14px; }
 
@@ -102,6 +118,8 @@
   .pin-input:focus{ outline:2px solid var(--accent); }
   .modal-actions{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
   .modal-error{ color:var(--bad); font-size:13px; min-height:16px; }
+  .link-btn{ background:none; border:0; padding:2px; align-self:center; color:var(--accent-ink); font-size:14px; font-family:inherit; text-decoration:underline; cursor:pointer; }
+  .link-btn[hidden]{ display:none; }
 
   .text-input{ font-family:'Crimson Pro',serif; font-size:16px; font-weight:600; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); width:100%; }
   .text-input:focus{ outline:2px solid var(--accent); }
@@ -112,8 +130,17 @@
   /* ---- Lesson map ---- */
   .lesson-path{ position:relative; display:flex; flex-direction:column; gap:10px; padding-left:30px; }
   .lesson-path::before{ content:""; position:absolute; left:14px; top:6px; bottom:6px; width:2px; background:repeating-linear-gradient(var(--border) 0 6px, transparent 6px 12px); }
-  .lesson-node{ position:relative; padding:12px 16px 12px 14px; display:flex; align-items:center; gap:14px; text-align:left; min-height:auto;
+  .lesson-node{ position:relative; padding:12px 16px 12px 12px; display:flex; align-items:center; gap:14px; text-align:left; min-height:auto;
+    border-left:4px solid color-mix(in srgb, var(--tint,var(--border)) 55%, transparent);
     opacity:0; animation:nodeIn .4s ease forwards; }
+  .era-banner{ display:flex; align-items:center; gap:12px; margin:14px 0 2px -30px; padding:11px 16px 11px 44px; position:relative;
+    background:color-mix(in srgb, var(--tint,var(--gold)) 10%, var(--surface)); border:1px solid color-mix(in srgb, var(--tint,var(--gold)) 38%, var(--border)); border-radius:10px; }
+  .era-banner:first-child{ margin-top:0; }
+  .era-banner::before{ content:""; position:absolute; left:14px; top:50%; transform:translateY(-50%); width:12px; height:12px; border-radius:50%; background:var(--tint,var(--gold)); box-shadow:0 0 0 4px color-mix(in srgb, var(--tint,var(--gold)) 22%, transparent); }
+  .era-icon{ font-size:22px; flex:none; }
+  .era-text{ display:flex; flex-direction:column; gap:1px; min-width:0; }
+  .era-label{ font-family:'Cormorant Garamond',serif; font-weight:700; font-size:16px; color:color-mix(in srgb, var(--tint,var(--gold)) 65%, var(--ink)); }
+  .era-tagline{ font-size:12px; color:var(--muted); font-style:italic; }
   @keyframes nodeIn{ from{ opacity:0; transform:translateX(-8px);} to{ opacity:1; transform:translateX(0);} }
   @media (prefers-reduced-motion: reduce){ .lesson-node{ animation:none; opacity:1; } }
   .lesson-node::before{ content:""; position:absolute; left:-30px; top:50%; transform:translateY(-50%); width:12px; height:12px; border-radius:50%; background:var(--surface); border:2px solid var(--border); }
@@ -166,35 +193,49 @@
   .kb-row{ display:flex; gap:6px; }
   .key{ flex:1 0 0; min-width:26px; height:40px; border-radius:7px; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-family:'Courier Prime',monospace; font-size:12px; font-weight:700; color:var(--ink); position:relative; transition:transform .06s ease, box-shadow .12s ease; }
   .key.decor{ color:var(--muted); font-size:10px; font-weight:400; }
-  .key.active{ background:var(--accent); color:#fff; transform:scale(1.12) translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,.25); z-index:2; }
-  .key.active.shiftkey{ background:var(--ink); }
+  .key.active{ background:var(--finger-color,var(--accent)); color:#fff; transform:scale(1.12) translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,.25); z-index:2; }
+  .key.active.shiftkey{ background:var(--finger-color,var(--ink)); color:#fff; }
   .kb-legend{ display:flex; flex-wrap:wrap; gap:8px 14px; padding:2px 4px 0; font-size:11px; color:var(--muted); }
   .kb-legend span{ display:inline-flex; align-items:center; gap:5px; }
   .kb-legend i{ width:10px; height:10px; border-radius:3px; display:inline-block; background:var(--dot,var(--accent)); }
   .kb-toolbar{ display:flex; justify-content:flex-end; }
 
-  /* ---- Hand overlay: each pad is placed by JavaScript at the exact
-     measured position of its home key (no guessed percentages, so it
-     can't drift out of alignment with the real rendered layout). The
-     active finger glows and casts a light trail upward toward its key. ---- */
+  /* ---- Resting hands (typing.com style): two see-through hands drawn in
+     SVG with every fingertip on its measured home key. The hands never
+     move. Only the finger that should press the next key lights up in its
+     color, with a dotted line showing the reach out to that key. ---- */
   .kb-wrap{ position:relative; }
-  .hands-overlay{ position:absolute; inset:0; pointer-events:none; z-index:5; opacity:1; transition:opacity .25s ease; overflow:hidden; }
-  .hands-overlay.hands-hidden{ opacity:0; }
-  .finger-pad{
-    position:absolute; left:0; bottom:0; width:26px; height:44px; margin-left:-13px;
-    border-radius:13px 13px 40% 40%; box-sizing:border-box;
-    background:color-mix(in srgb, var(--fc,var(--muted)) 30%, transparent);
-    border:1.5px solid color-mix(in srgb, var(--fc,var(--muted)) 62%, transparent);
-    transition:left .15s ease, bottom .15s ease, background .18s ease, border-color .18s ease;
-  }
-  .finger-pad.thumb-pad{ width:30px; height:22px; margin-left:-15px; border-radius:12px; }
-  .finger-pad.active{ background:color-mix(in srgb, var(--fc) 80%, transparent); border-color:var(--fc); }
-  .finger-pad.active::after{
-    content:""; position:absolute; left:12%; right:12%; bottom:100%; height:65%;
-    background:linear-gradient(to top, color-mix(in srgb, var(--fc) 55%, transparent), transparent);
-    filter:blur(2px);
-  }
-  @media (prefers-reduced-motion: reduce){ .finger-pad{ transition:none; } }
+  .kb-wrap.with-hands{ padding-bottom:92px; }
+  .hands-overlay{ position:absolute; inset:0; pointer-events:none; z-index:5; overflow:hidden; border-radius:14px; -webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 70px), transparent); mask-image:linear-gradient(to bottom, #000 calc(100% - 70px), transparent); }
+  .hands-overlay.hands-hidden{ display:none; }
+  .kb-wrap.with-hands .key.active{ transform:none; color:transparent; }
+  .kb-wrap.with-hands .key.active.shiftkey{ color:#fff; }
+  .hands-overlay svg{ position:absolute; left:0; top:0; width:100%; height:100%; }
+  .finger-cue{ display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px 10px; min-height:36px; font-family:'Cormorant Garamond',serif; font-weight:700; font-size:19px; color:var(--ink); text-align:center; }
+  .finger-cue .dot{ width:14px; height:14px; border-radius:50%; background:var(--cue,var(--accent)); flex:none; }
+  .finger-cue .cue-finger{ color:var(--cue,var(--accent)); }
+  .finger-cue kbd{ font-family:'Courier Prime',monospace; font-size:17px; padding:2px 10px; border-radius:7px; background:var(--cue,var(--accent)); color:#fff; }
+  .finger-cue .cue-shift{ font-size:15px; color:var(--muted); }
+
+  /* ---- Warm-up: big one-key-at-a-time tiles before the main copy ---- */
+  .warmup{ position:relative; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px 18px 16px; display:flex; flex-direction:column; align-items:center; gap:14px; cursor:text; }
+  .warmup[hidden]{ display:none; }
+  .warmup-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; flex-wrap:wrap; }
+  .warmup-title{ font-family:'Cormorant Garamond',serif; font-weight:700; font-size:21px; }
+  .warmup-sub{ font-family:'Courier Prime',monospace; font-size:13px; color:var(--muted); font-weight:400; margin-left:8px; }
+  .warm-dots{ display:flex; gap:6px; }
+  .warm-dots i{ width:11px; height:11px; border-radius:50%; background:var(--surface-2); border:1px solid var(--border); }
+  .warm-dots i.done{ background:var(--good); border-color:var(--good); }
+  .warm-dots i.now{ background:var(--accent); border-color:var(--accent); }
+  .warm-tiles{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .warm-tile{ width:clamp(40px,8vw,64px); height:clamp(52px,10vw,76px); border-radius:10px; border:2px solid var(--border); background:var(--paper); display:flex; align-items:center; justify-content:center; font-family:'Courier Prime',monospace; font-weight:700; font-size:clamp(22px,4.4vw,36px); color:var(--ink); transition:background .12s ease, border-color .12s ease, color .12s ease, transform .12s ease; }
+  .warm-tile.now{ background:var(--tile,var(--accent)); border-color:var(--tile,var(--accent)); color:#fff; transform:translateY(-4px); box-shadow:0 6px 14px rgba(0,0,0,.22); }
+  .warm-tile.done{ background:color-mix(in srgb, var(--good) 16%, var(--surface)); border-color:var(--good); color:var(--good); }
+  .warm-tile.miss{ animation:tileShake .3s ease; background:color-mix(in srgb, var(--bad) 22%, var(--surface)); border-color:var(--bad); color:var(--bad); }
+  @keyframes tileShake{ 0%,100%{ transform:translateX(0); } 25%{ transform:translateX(-6px); } 75%{ transform:translateX(6px); } }
+  @media (prefers-reduced-motion: reduce){ .warm-tile.miss{ animation:none; } .warm-tile.now{ transform:none; } }
+  .warmup-hint{ font-size:14px; color:var(--muted); font-style:italic; margin:0; text-align:center; }
+  #screen-typing.warming .main-only{ display:none !important; }
 
   /* ---- Results ---- */
   .results-card{ padding:28px 24px; display:flex; flex-direction:column; align-items:center; gap:14px; text-align:center; position:relative; overflow:hidden; }
@@ -255,6 +296,25 @@
   .dash-pip.s2{ background:color-mix(in srgb, var(--accent) 65%, transparent); }
   .dash-pip.s3{ background:var(--gold); border-color:var(--gold); }
   .dash-updated{ font-size:11px; color:var(--muted); }
+  .dash-practice{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; padding:10px 12px; border-radius:10px; background:var(--surface-2); }
+  .dash-today{ font-size:13px; color:var(--muted); }
+  .dash-today b{ display:block; font-family:'Courier Prime',monospace; font-size:18px; color:var(--ink); }
+  .dash-today.met b{ color:var(--accent-ink); }
+  .week-bars{ display:flex; gap:5px; align-items:flex-end; }
+  .week-bar{ display:flex; flex-direction:column; align-items:center; gap:3px; font-size:9px; color:var(--muted); font-family:'Courier Prime',monospace; }
+  .week-bar .col{ width:12px; height:34px; display:flex; align-items:flex-end; background:color-mix(in srgb, var(--border) 45%, transparent); border-radius:3px; overflow:hidden; }
+  .week-bar .col i{ display:block; width:100%; background:var(--f-li); }
+  .week-bar .col i.met{ background:var(--gold); }
+
+  /* ---- Auth screens (v2) ---- */
+  .auth-flourish{ text-align:center; font-size:26px; color:var(--gold); margin-bottom:-4px; }
+  .choice-tiles{ display:flex; gap:16px; flex-wrap:wrap; }
+  .choice-tile{ flex:1; min-width:200px; padding:30px 20px; text-align:center; font-family:'Cormorant Garamond',serif; font-weight:700; font-size:20px; display:flex; flex-direction:column; align-items:center; gap:10px;
+    border:1.5px solid color-mix(in srgb, var(--gold) 40%, var(--border)); box-shadow:0 6px 28px color-mix(in srgb, var(--gold) 10%, transparent); }
+  .choice-tile .glyph{ font-size:34px; }
+  .auth-card{ max-width:420px; padding:24px; display:flex; flex-direction:column; gap:12px;
+    border:1.5px solid color-mix(in srgb, var(--gold) 40%, var(--border)); box-shadow:0 6px 28px color-mix(in srgb, var(--gold) 10%, transparent); }
+  .auth-card .text-input{ margin:0; }
 
   [hidden]{ display:none !important; }
 
@@ -279,24 +339,79 @@
           <span class="player-name" id="playerName">—</span>
           <span class="player-stars" id="playerStars">0 ★</span>
         </span>
+        <span class="goal-chip" id="goalChip" title="Today's practice">
+          <svg class="goal-ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="goal-track" cx="18" cy="18" r="15"/><circle class="goal-fill" id="goalFill" cx="18" cy="18" r="15"/></svg>
+          <span class="goal-text"><span class="goal-min" id="goalMin">0/20</span><span class="goal-label">min today</span></span>
+        </span>
         <button class="ghost-btn" id="leaderboardBtn" type="button">🏆 Leaderboard</button>
-        <button class="ghost-btn" id="switchPlayerBtn" type="button">Switch Scribe</button>
+      </div>
+      <div class="player-badge" id="parentBadge" hidden>
+        <span class="family-seal"><span class="shimmer-text" id="familySealLetter">F</span></span>
+        <span class="player-info">
+          <span class="player-name" id="parentFamilyLabel">—</span>
+        </span>
+        <button class="ghost-btn" id="parentPortalBtn" type="button">Parent Portal</button>
       </div>
       <button class="ghost-btn" id="muteBtn" type="button" title="Toggle sound">🔊</button>
-      <button class="ghost-btn" id="parentPortalBtn" type="button">Parent Portal</button>
+      <button class="ghost-btn" id="musicToggleBtn" type="button" title="Toggle background music">🎵 Music Off</button>
+      <button class="ghost-btn" id="switchUserBtn" type="button" hidden>Switch User</button>
     </div>
   </header>
 
   <main id="mainArea">
-    <!-- KID LOGIN -->
-    <section id="screen-kid-login" class="screen">
+    <!-- LANDING -->
+    <section id="screen-landing" class="screen">
+      <div class="auth-flourish">📜</div>
       <div>
-        <div class="eyebrow">Begin</div>
-        <h1>Who is scribing today?</h1>
+        <div class="eyebrow">Welcome</div>
+        <h1>Who's using The Young Scribe today?</h1>
       </div>
-      <div id="loginError" class="error-banner" hidden></div>
-      <div class="profile-grid" id="profileGrid"></div>
-      <p style="color:var(--muted); font-size:14px;">Don't see your name? Ask a parent to add you in the Parent Portal.</p>
+      <div class="choice-tiles">
+        <button class="keycap choice-tile" id="goKidBtn" type="button"><span class="glyph">🧒</span>I'm a Kid</button>
+        <button class="keycap choice-tile" id="goParentBtn" type="button"><span class="glyph">👪</span>I'm a Parent</button>
+      </div>
+    </section>
+
+    <!-- KID AUTH -->
+    <section id="screen-kid-auth" class="screen" hidden>
+      <div class="auth-flourish">✦</div>
+      <div>
+        <div class="eyebrow">Kid Login</div>
+        <h1>Enter your username and password</h1>
+      </div>
+      <div class="keycap auth-card">
+        <input class="text-input" id="kidUsername" placeholder="Username" autocomplete="username" />
+        <input class="text-input" id="kidPassword" type="password" placeholder="Password" autocomplete="current-password" />
+        <p class="modal-error" id="kidAuthError"></p>
+        <button class="btn-primary" id="kidLoginBtn" type="button">Log In</button>
+        <button class="ghost-btn" id="kidAuthBackBtn" type="button">← Back</button>
+      </div>
+    </section>
+
+    <!-- PARENT AUTH -->
+    <section id="screen-parent-auth" class="screen" hidden>
+      <div class="auth-flourish">👪</div>
+      <div>
+        <div class="eyebrow">Parent Access</div>
+        <h1 id="parentAuthTitle">Sign in to your family</h1>
+      </div>
+      <div class="board-tabs">
+        <button class="board-tab active" data-mode="signin" type="button">Sign In</button>
+        <button class="board-tab" data-mode="signup" type="button">Create a Family</button>
+      </div>
+      <div class="keycap auth-card">
+        <input class="text-input" id="parentEmail" type="email" placeholder="Email" autocomplete="email" />
+        <input class="text-input" id="parentPassword" type="password" placeholder="Password" autocomplete="current-password" />
+        <input class="text-input" id="parentPassword2" type="password" placeholder="Type the new password again" autocomplete="new-password" hidden />
+        <input class="text-input" id="parentFamilyName" placeholder="Family name (e.g. The Johnsons)" hidden />
+        <input class="text-input" id="parentInviteCode" placeholder="Invite code" hidden />
+        <input class="text-input" id="parentAdminPin" placeholder="Choose a Parent Portal PIN (4+ digits)" inputmode="numeric" hidden />
+        <p class="modal-error" id="parentAuthError"></p>
+        <p style="font-size:13px; color:var(--muted); margin:0;" id="parentAuthHint" hidden></p>
+        <button class="btn-primary" id="parentAuthSubmit" type="button">Sign In</button>
+        <button class="link-btn" id="forgotPasswordBtn" type="button">Forgot your password?</button>
+        <button class="ghost-btn" id="parentAuthBackBtn" type="button">← Back</button>
+      </div>
     </section>
 
     <!-- LESSON MAP -->
@@ -316,41 +431,43 @@
           <h2 id="typingTitle">First Letters</h2>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn-primary" id="finishLessonBtn" type="button">🏁 Finish</button>
+          <button class="btn-primary main-only" id="finishLessonBtn" type="button">🏁 Finish</button>
           <button class="btn-secondary" id="quitLessonBtn" type="button">← Back to the Path</button>
         </div>
       </div>
       <p class="lesson-note" id="lessonNote"></p>
 
-      <div class="stats-strip">
+      <div class="warmup" id="warmupPanel" hidden>
+        <div class="warmup-head">
+          <div class="warmup-title">🔥 Warm-up<span class="warmup-sub" id="warmRoundLabel"></span></div>
+          <div class="warm-dots" id="warmDots"></div>
+          <button class="ghost-btn" id="warmSkipBtn" type="button" hidden>Skip warm-up →</button>
+        </div>
+        <div class="warm-tiles" id="warmTiles"></div>
+        <p class="warmup-hint">Keep your fingers resting on the home row. Reach out, tap the key, and come right back home.</p>
+        <input class="type-input" id="warmInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+        <div class="type-overlay" id="warmOverlay">Touch here to start your warm-up 🔥</div>
+      </div>
+
+      <div class="stats-strip main-only">
         <div class="stat-tile"><div class="v mono" id="statWpm">0</div><div class="l">WPM</div></div>
         <div class="stat-tile"><div class="v mono" id="statAcc">100%</div><div class="l">Accuracy</div></div>
         <div class="stat-tile"><div class="v mono" id="statTime">0:00</div><div class="l">Time</div></div>
         <div class="stat-tile"><div class="v mono" id="statErr">0</div><div class="l">Mistakes</div></div>
       </div>
 
-      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-track main-only"><div class="progress-fill" id="progressFill"></div></div>
 
-      <div class="type-field" id="typeField">
+      <div class="type-field main-only" id="typeField">
         <div class="type-text mono" id="typeText"></div>
         <input class="type-input" id="typeInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
         <div class="type-overlay" id="typeOverlay">Touch here, then start copying the words below.</div>
       </div>
-      <p class="verse-refs" id="verseRefs" hidden></p>
+      <p class="verse-refs main-only" id="verseRefs" hidden></p>
 
-      <div class="kb-wrap">
-        <div class="hands-overlay" id="handsOverlay">
-          <div class="finger-pad" data-finger="lp" style="--fc:var(--f-lp)"></div>
-          <div class="finger-pad" data-finger="lr" style="--fc:var(--f-lr)"></div>
-          <div class="finger-pad" data-finger="lm" style="--fc:var(--f-lm)"></div>
-          <div class="finger-pad" data-finger="li" style="--fc:var(--f-li)"></div>
-          <div class="finger-pad" data-finger="ri" style="--fc:var(--f-ri)"></div>
-          <div class="finger-pad" data-finger="rm" style="--fc:var(--f-rm)"></div>
-          <div class="finger-pad" data-finger="rr" style="--fc:var(--f-rr)"></div>
-          <div class="finger-pad" data-finger="rp" style="--fc:var(--f-rp)"></div>
-          <div class="finger-pad thumb-pad" data-finger="th" data-side="l" style="--fc:var(--f-th)"></div>
-          <div class="finger-pad thumb-pad" data-finger="th" data-side="r" style="--fc:var(--f-th)"></div>
-        </div>
+      <div class="finger-cue" id="fingerCue" aria-live="polite"></div>
+      <div class="kb-wrap with-hands" id="kbWrap">
+        <div class="hands-overlay" id="handsOverlay"><svg id="handsSvg" aria-hidden="true"></svg></div>
         <div class="kb" id="virtualKeyboard"></div>
       </div>
       <div class="kb-toolbar">
@@ -383,6 +500,7 @@
           <div class="stat-tile"><div class="v mono" id="resWpm">0</div><div class="l">WPM</div></div>
           <div class="stat-tile"><div class="v mono" id="resAcc">0%</div><div class="l">Accuracy</div></div>
           <div class="stat-tile"><div class="v mono" id="resTime">0:00</div><div class="l">Time</div></div>
+          <div class="stat-tile"><div class="v mono" id="resToday">0/20</div><div class="l">Min today</div></div>
         </div>
         <div class="badge-row" id="badgeRow"></div>
         <p class="results-refs" id="resultsRefs" hidden></p>
@@ -414,9 +532,12 @@
     <!-- ADMIN PORTAL -->
     <section id="screen-admin" class="screen" hidden>
       <div class="stage-head">
-        <div>
-          <div class="eyebrow">For Parents</div>
-          <h1>Parent Portal</h1>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span class="family-seal" style="width:44px; height:44px;"><span class="shimmer-text" id="portalSealLetter" style="font-size:22px;">F</span></span>
+          <div>
+            <div class="eyebrow">For Parents</div>
+            <h1>Parent Portal</h1>
+          </div>
         </div>
         <button class="btn-secondary" id="closeAdminBtn" type="button">← Back</button>
       </div>
@@ -424,6 +545,7 @@
         <button class="board-tab active" data-tab="kids" type="button">Manage Scribes</button>
         <button class="board-tab" data-tab="progress" type="button">Progress</button>
         <button class="board-tab" data-tab="settings" type="button">Settings</button>
+        <button class="board-tab" data-tab="owner" type="button" id="ownerTabBtn" hidden>Owner Console</button>
       </div>
 
       <div class="admin-panel" id="adminKidsPanel">
@@ -432,7 +554,8 @@
           <h3>Add a new scribe</h3>
           <input class="text-input" id="newKidName" maxlength="16" placeholder="Kid's name" autocomplete="off" />
           <div class="avatar-pick" id="avatarPick"></div>
-          <input class="text-input" id="newKidPin" maxlength="4" inputmode="numeric" placeholder="4-digit PIN for them to log in" autocomplete="off" />
+          <input class="text-input" id="newKidUsername" maxlength="20" placeholder="Username (unique across all families)" autocomplete="off" />
+          <input class="text-input" id="newKidPassword" maxlength="30" placeholder="Password" autocomplete="off" />
           <button class="btn-primary" id="addKidBtn" type="button">Add Scribe</button>
           <p class="modal-error" id="addKidError"></p>
         </div>
@@ -444,11 +567,25 @@
 
       <div class="admin-panel" id="adminSettingsPanel" hidden>
         <div class="keycap add-kid-form">
-          <h3>Change parent PIN</h3>
+          <h3>Change Parent Portal PIN</h3>
           <input class="text-input" id="newParentPin" maxlength="8" inputmode="numeric" placeholder="New parent PIN (4+ digits)" autocomplete="off" />
           <button class="btn-secondary" id="changeParentPinBtn" type="button">Update PIN</button>
           <p class="modal-error" id="parentPinError"></p>
         </div>
+        <div class="keycap add-kid-form">
+          <h3>Sign out</h3>
+          <button class="btn-secondary" id="parentSignOutBtn" type="button">Sign out of this family</button>
+        </div>
+      </div>
+
+      <div class="admin-panel" id="adminOwnerPanel" hidden>
+        <div class="keycap add-kid-form">
+          <h3>Generate an invite code</h3>
+          <input class="text-input" id="inviteNote" maxlength="60" placeholder="Note (e.g. \"The Johnsons\")" autocomplete="off" />
+          <button class="btn-primary" id="generateInviteBtn" type="button">Generate Code</button>
+          <p class="modal-error" id="inviteError"></p>
+        </div>
+        <div id="inviteList" style="display:flex; flex-direction:column; gap:8px;"></div>
       </div>
     </section>
   </main>
@@ -457,27 +594,12 @@
   </footer>
 </div>
 
-<!-- Kid PIN modal -->
-<div class="modal-backdrop" id="pinModalBackdrop" hidden>
-  <div class="modal-card">
-    <span class="avatar" id="pinModalAvatar" style="width:56px;height:56px;font-size:30px;margin:0 auto;">🦁</span>
-    <h3 id="pinModalName">Enter your PIN</h3>
-    <input class="pin-input" id="pinModalInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" />
-    <p class="modal-error" id="pinModalError"></p>
-    <div class="modal-actions">
-      <button class="btn-primary" id="pinModalSubmit" type="button">Go</button>
-      <button class="ghost-btn" id="pinModalCancel" type="button">Cancel</button>
-    </div>
-  </div>
-</div>
-
 <!-- Parent gate modal -->
 <div class="modal-backdrop" id="parentGateBackdrop" hidden>
   <div class="modal-card">
-    <h3 id="parentGateTitle">Parent PIN</h3>
-    <p id="parentGateHint" style="font-size:13px; color:var(--muted); margin:0;"></p>
+    <h3 id="parentGateTitle">Parent Portal PIN</h3>
+    <p style="font-size:13px; color:var(--muted); margin:0;">Enter your Parent Portal PIN to continue.</p>
     <input class="pin-input" id="parentGateInput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" />
-    <input class="pin-input" id="parentGateConfirm" type="password" inputmode="numeric" maxlength="8" autocomplete="off" hidden placeholder="confirm" />
     <p class="modal-error" id="parentGateError"></p>
     <div class="modal-actions">
       <button class="btn-primary" id="parentGateSubmit" type="button">Enter</button>
@@ -499,6 +621,10 @@
   // =====================================================================
   var supabaseUrl = "https://yltjpnlvfzhtxesvhhkq.supabase.co";
   var supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsdGpwbmx2ZnpodHhlc3ZoaGtxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkyMzcyNTEsImV4cCI6MjEwNDgxMzI1MX0._I1fHT-gZTm2aRZ1GTtpzruc063iHrlhIQRzyuHICYk";
+  // A password-reset email link lands here with "type=recovery" in the URL;
+  // note it before the Supabase client reads and clears the address.
+  var pendingRecovery = /type=recovery/.test(location.hash);
+  var bootDone = false;
   var sb = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
 
   var AVATARS = ["🦁","🐑","🕊️","🐘","🐫","🦒","🐢","🦉","🐍","🐟"];
@@ -592,15 +718,45 @@
     { id:"l9", title:"In the Beginning", type:"passage", targetWpm:15, ref:"Genesis 1:1-5",
       note:"The very first words of the Bible — the beginning of everything.",
       text:"In the beginning, God created the heavens and the earth. The earth was without form and void, and darkness was over the face of the deep. And the Spirit of God was hovering over the face of the waters. And God said, \"Let there be light,\" and there was light. And God saw that the light was good. And God separated the light from the darkness. God called the light Day, and the darkness he called Night. And there was evening and there was morning, the first day." },
+    { id:"l42", title:"Hear, O Israel", type:"passage", targetWpm:15, ref:"Deuteronomy 6:4-9",
+      note:"God's people were told to talk about his words at home, on the road, at bedtime, and in the morning.",
+      text:"Hear, O Israel: The Lord our God, the Lord is one. You shall love the Lord your God with all your heart and with all your soul and with all your might. And these words that I command you today shall be on your heart. You shall teach them diligently to your children, and shall talk of them when you sit in your house, and when you walk by the way, and when you lie down, and when you rise. You shall bind them as a sign on your hand, and they shall be as frontlets between your eyes. You shall write them on the doorposts of your house and on your gates." },
+    { id:"l43", title:"Be Strong and Courageous", type:"passage", targetWpm:15, ref:"Joshua 1:7-9",
+      note:"God's promise to Joshua as he led Israel into the Promised Land.",
+      text:"Only be strong and very courageous, being careful to do according to all the law that Moses my servant commanded you. Do not turn from it to the right hand or to the left, that you may have good success wherever you go. This Book of the Law shall not depart from your mouth, but you shall meditate on it day and night, so that you may be careful to do according to all that is written in it. For then you will make your way prosperous, and then you will have good success. Have I not commanded you? Be strong and courageous. Do not be frightened, and do not be dismayed, for the Lord your God is with you wherever you go." },
+    { id:"l44", title:"David and Goliath", type:"passage", targetWpm:15, ref:"1 Samuel 17:45-47",
+      note:"Young David faces the giant Goliath, trusting that the battle belongs to the Lord.",
+      text:"Then David said to the Philistine, \"You come to me with a sword and with a spear and with a javelin, but I come to you in the name of the Lord of hosts, the God of the armies of Israel, whom you have defied. This day the Lord will deliver you into my hand, and I will strike you down and cut off your head. And I will give the dead bodies of the host of the Philistines this day to the birds of the air and to the wild beasts of the earth, that all the earth may know that there is a God in Israel, and that all this assembly may know that the Lord saves not with sword and spear. For the battle is the Lord's, and he will give you into our hand.\"" },
+    { id:"l45", title:"Like a Tree by the Water", type:"passage", targetWpm:15, ref:"Psalm 1:1-6",
+      note:"The very first psalm: the one who loves God's word is like a strong, fruitful tree.",
+      text:"Blessed is the man who walks not in the counsel of the wicked, nor stands in the way of sinners, nor sits in the seat of scoffers; but his delight is in the law of the Lord, and on his law he meditates day and night. He is like a tree planted by streams of water that yields its fruit in its season, and its leaf does not wither. In all that he does, he prospers. The wicked are not so, but are like chaff that the wind drives away. Therefore the wicked will not stand in the judgment, nor sinners in the congregation of the righteous; for the Lord knows the way of the righteous, but the way of the wicked will perish." },
     { id:"l10", title:"The Lord Is My Shepherd", type:"passage", targetWpm:15, ref:"Psalm 23:1-6",
       note:"One of the most beloved psalms ever written, in full.",
       text:"The Lord is my shepherd; I shall not want. He makes me lie down in green pastures. He leads me beside still waters. He restores my soul. He leads me in paths of righteousness for his name's sake. Even though I walk through the valley of the shadow of death, I will fear no evil, for you are with me; your rod and your staff, they comfort me. You prepare a table before me in the presence of my enemies; you anoint my head with oil; my cup overflows. Surely goodness and mercy shall follow me all the days of my life, and I shall dwell in the house of the Lord forever." },
     { id:"l11", title:"Enter His Gates with Thanksgiving", type:"passage", targetWpm:16, ref:"Psalm 100:1-5",
       note:"A joyful psalm of thanksgiving and praise.",
       text:"Make a joyful noise to the Lord, all the earth! Serve the Lord with gladness! Come into his presence with singing! Know that the Lord, he is God! It is he who made us, and we are his; we are his people, and the sheep of his pasture. Enter his gates with thanksgiving, and his courts with praise! Give thanks to him; bless his name! For the Lord is good; his steadfast love endures forever, and his faithfulness to all generations." },
+    { id:"l46", title:"My Help Comes from the Lord", type:"passage", targetWpm:16, ref:"Psalm 121:1-8",
+      note:"A traveler's psalm: the Lord who made heaven and earth never falls asleep.",
+      text:"I lift up my eyes to the hills. From where does my help come? My help comes from the Lord, who made heaven and earth. He will not let your foot be moved; he who keeps you will not slumber. Behold, he who keeps Israel will neither slumber nor sleep. The Lord is your keeper; the Lord is your shade on your right hand. The sun shall not strike you by day, nor the moon by night. The Lord will keep you from all evil; he will keep your life. The Lord will keep your going out and your coming in from this time forth and forevermore." },
+    { id:"l47", title:"Fearfully and Wonderfully Made", type:"passage", targetWpm:16, ref:"Psalm 139:13-16",
+      note:"God made you, knew you before you were born, and planned every one of your days.",
+      text:"For you formed my inward parts; you knitted me together in my mother's womb. I praise you, for I am fearfully and wonderfully made. Wonderful are your works; my soul knows it very well. My frame was not hidden from you, when I was being made in secret, intricately woven in the depths of the earth. Your eyes saw my unformed substance; in your book were written, every one of them, the days that were formed for me, when as yet there was none of them." },
+    { id:"l48", title:"Trust in the Lord", type:"passage", targetWpm:16, ref:"Proverbs 3:5-8",
+      note:"Wise words from Proverbs about trusting God more than ourselves.",
+      text:"Trust in the Lord with all your heart, and do not lean on your own understanding. In all your ways acknowledge him, and he will make straight your paths. Be not wise in your own eyes; fear the Lord, and turn away from evil. It will be healing to your flesh and refreshment to your bones." },
+    { id:"l49", title:"Wings Like Eagles", type:"passage", targetWpm:16, ref:"Isaiah 40:28-31",
+      note:"God never gets tired, and he gives strength to those who wait for him.",
+      text:"Have you not known? Have you not heard? The Lord is the everlasting God, the Creator of the ends of the earth. He does not faint or grow weary; his understanding is unsearchable. He gives power to the faint, and to him who has no might he increases strength. Even youths shall faint and be weary, and young men shall fall exhausted; but they who wait for the Lord shall renew their strength; they shall mount up with wings like eagles; they shall run and not be weary; they shall walk and not faint." },
+    { id:"l50", title:"For to Us a Child Is Born", type:"passage", targetWpm:16, ref:"Isaiah 9:6-7",
+      note:"Hundreds of years before Jesus was born, Isaiah told of the coming King.",
+      text:"For to us a child is born, to us a son is given; and the government shall be upon his shoulder, and his name shall be called Wonderful Counselor, Mighty God, Everlasting Father, Prince of Peace. Of the increase of his government and of peace there will be no end, on the throne of David and over his kingdom, to establish it and to uphold it with justice and with righteousness from this time forth and forevermore. The zeal of the Lord of hosts will do this." },
     { id:"l12", title:"The Word Became Flesh", type:"passage", targetWpm:16, ref:"John 1:1-5",
       note:"The opening of John's Gospel, about Jesus as the eternal Word.",
       text:"In the beginning was the Word, and the Word was with God, and the Word was God. He was in the beginning with God. All things were made through him, and without him was not any thing made that was made. In him was life, and the life was the light of men. The light shines in the darkness, and the darkness has not overcome it." },
+    { id:"l51", title:"For God So Loved the World", type:"passage", targetWpm:16, ref:"John 3:16-17",
+      note:"Maybe the most famous verse in the whole Bible, and the one right after it.",
+      text:"For God so loved the world, that he gave his only Son, that whoever believes in him should not perish but have eternal life. For God did not send his Son into the world to condemn the world, but in order that the world might be saved through him." },
     { id:"l13", title:"The Wise Men", type:"passage", targetWpm:16, ref:"Matthew 2:1-12",
       note:"The wise men follow a star to worship the newborn King.",
       text:"Now after Jesus was born in Bethlehem of Judea in the days of Herod the king, behold, wise men from the east came to Jerusalem, saying, \"Where is he who has been born king of the Jews? For we saw his star when it rose and have come to worship him.\" When Herod the king heard this, he was troubled, and all Jerusalem with him; and assembling all the chief priests and scribes of the people, he inquired of them where the Christ was to be born. They told him, \"In Bethlehem of Judea, for so it is written by the prophet: 'And you, O Bethlehem, in the land of Judah, are by no means least among the rulers of Judah; for from you shall come a ruler who will shepherd my people Israel.'\" Then Herod summoned the wise men secretly and ascertained from them what time the star had appeared. And he sent them to Bethlehem, saying, \"Go and search diligently for the child, and when you have found him, bring me word, that I too may come and worship him.\" After listening to the king, they went on their way. And behold, the star that they had seen when it rose went before them until it came to rest over the place where the child was. When they saw the star, they rejoiced exceedingly with great joy. And going into the house, they saw the child with Mary his mother, and they fell down and worshiped him. Then, opening their treasures, they offered him gifts, gold and frankincense and myrrh. And being warned in a dream not to return to Herod, they departed to their own country by another way." },
@@ -616,12 +772,21 @@
     { id:"l17", title:"The Beatitudes", type:"passage", targetWpm:18, ref:"Matthew 5:3-10",
       note:"The Beatitudes — the opening of the Sermon on the Mount.",
       text:"\"Blessed are the poor in spirit, for theirs is the kingdom of heaven. Blessed are those who mourn, for they shall be comforted. Blessed are the meek, for they shall inherit the earth. Blessed are those who hunger and thirst for righteousness, for they shall be satisfied. Blessed are the merciful, for they shall receive mercy. Blessed are the pure in heart, for they shall see God. Blessed are the peacemakers, for they shall be called sons of God. Blessed are those who are persecuted for righteousness' sake, for theirs is the kingdom of heaven.\"" },
+    { id:"l52", title:"The Light of the World", type:"passage", targetWpm:18, ref:"Matthew 5:14-16",
+      note:"Jesus tells his followers to let their light shine so others can see God's goodness.",
+      text:"You are the light of the world. A city set on a hill cannot be hidden. Nor do people light a lamp and put it under a basket, but on a stand, and it gives light to all in the house. In the same way, let your light shine before others, so that they may see your good works and give glory to your Father who is in heaven." },
     { id:"l18", title:"The Lord's Prayer", type:"passage", targetWpm:18, ref:"Matthew 6:9-13",
       note:"The prayer Jesus taught his disciples to pray.",
       text:"Pray then like this: \"Our Father in heaven, hallowed be your name. Your kingdom come, your will be done, on earth as it is in heaven. Give us this day our daily bread, and forgive us our debts, as we also have forgiven our debtors. And lead us not into temptation, but deliver us from evil.\"" },
+    { id:"l53", title:"The Greatest Commandment", type:"passage", targetWpm:18, ref:"Matthew 22:35-40",
+      note:"Jesus sums up the whole Law: love God, and love your neighbor.",
+      text:"And one of them, a lawyer, asked him a question to test him. \"Teacher, which is the great commandment in the Law?\" And he said to him, \"You shall love the Lord your God with all your heart and with all your soul and with all your mind. This is the great and first commandment. And a second is like it: You shall love your neighbor as yourself. On these two commandments depend all the Law and the Prophets.\"" },
     { id:"l19", title:"The Good Samaritan", type:"passage", targetWpm:18, ref:"Luke 10:30-37",
       note:"The parable of the Good Samaritan.",
       text:"Jesus replied, \"A man was going down from Jerusalem to Jericho, and he fell among robbers, who stripped him and beat him and departed, leaving him half dead. Now by chance a priest was going down that road, and when he saw him he passed by on the other side. So likewise a Levite, when he came to the place and saw him, passed by on the other side. But a Samaritan, as he journeyed, came to where he was, and when he saw him, he had compassion. He went to him and bound up his wounds, pouring on oil and wine. Then he set him on his own animal and brought him to an inn and took care of him. And the next day he took out two denarii and gave them to the innkeeper, saying, 'Take care of him, and whatever more you spend, I will repay you when I come back.' Which of these three, do you think, proved to be a neighbor to the man who fell among the robbers?\" He said, \"The one who showed him mercy.\" And Jesus said to him, \"You go, and do likewise.\"" },
+    { id:"l54", title:"The Lost Sheep", type:"passage", targetWpm:18, ref:"Luke 15:3-7",
+      note:"A shepherd leaves ninety-nine sheep to find the one that wandered away.",
+      text:"So he told them this parable: \"What man of you, having a hundred sheep, if he has lost one of them, does not leave the ninety-nine in the open country, and go after the one that is lost, until he finds it? And when he has found it, he lays it on his shoulders, rejoicing. And when he comes home, he calls together his friends and his neighbors, saying to them, 'Rejoice with me, for I have found my sheep that was lost.' Just so, I tell you, there will be more joy in heaven over one sinner who repents than over ninety-nine righteous persons who need no repentance.\"" },
     { id:"l20", title:"The Prodigal Son (Part 1)", type:"passage", targetWpm:19, ref:"Luke 15:11-19",
       note:"The Prodigal Son leaves home, part one of the story.",
       text:"And he said, \"There was a man who had two sons. And the younger of them said to his father, 'Father, give me the share of property that is coming to me.' And he divided his property between them. Not many days later, the younger son gathered all he had and took a journey into a far country, and there he squandered his property in reckless living. And when he had spent everything, a severe famine arose in that country, and he began to be in need. So he went and hired himself out to one of the citizens of that country, who sent him into his fields to feed pigs. And he was longing to be fed with the pods that the pigs ate, and no one gave him anything. But when he came to himself, he said, 'How many of my father's hired servants have more than enough bread, but I perish here with hunger! I will arise and go to my father, and I will say to him, \"Father, I have sinned against heaven and before you. I am no longer worthy to be called your son. Treat me as one of your hired servants.\"'" },
@@ -637,6 +802,12 @@
     { id:"l24", title:"Zacchaeus", type:"passage", targetWpm:20, ref:"Luke 19:1-10",
       note:"A short tax collector climbs a tree to see Jesus.",
       text:"He entered Jericho and was passing through. And behold, there was a man named Zacchaeus. He was a chief tax collector and was rich. And he was seeking to see who Jesus was, but on account of the crowd he could not, because he was small in stature. So he ran on ahead and climbed up into a sycamore tree to see him, for he was about to pass that way. And when Jesus came to the place, he looked up and said to him, \"Zacchaeus, hurry and come down, for I must stay at your house today.\" So he hurried and came down and received him joyfully. And when they saw it, they all grumbled, \"He has gone in to be the guest of a man who is a sinner.\" And Zacchaeus stood and said to the Lord, \"Behold, Lord, the half of my goods I give to the poor. And if I have defrauded anyone of anything, I restore it fourfold.\" And Jesus said to him, \"Today salvation has come to this house, since he also is a son of Abraham. For the Son of Man came to seek and to save the lost.\"" },
+    { id:"l55", title:"The Good Shepherd", type:"passage", targetWpm:20, ref:"John 10:11-15",
+      note:"Jesus is the Good Shepherd who knows his sheep and lays down his life for them.",
+      text:"I am the good shepherd. The good shepherd lays down his life for the sheep. He who is a hired hand and not a shepherd, who does not own the sheep, sees the wolf coming and leaves the sheep and flees, and the wolf snatches them and scatters them. He flees because he is a hired hand and cares nothing for the sheep. I am the good shepherd. I know my own and my own know me, just as the Father knows me and I know the Father; and I lay down my life for the sheep." },
+    { id:"l56", title:"The Way, the Truth, and the Life", type:"passage", targetWpm:20, ref:"John 14:1-6",
+      note:"Jesus comforts his friends: he is going to prepare a place for them.",
+      text:"\"Let not your hearts be troubled. Believe in God; believe also in me. In my Father's house are many rooms. If it were not so, would I have told you that I go to prepare a place for you? And if I go and prepare a place for you, I will come again and will take you to myself, that where I am you may be also. And you know the way to where I am going.\" Thomas said to him, \"Lord, we do not know where you are going. How can we know the way?\" Jesus said to him, \"I am the way, and the truth, and the life. No one comes to the Father except through me.\"" },
     { id:"l25", title:"Jesus Raises Lazarus", type:"passage", targetWpm:20, ref:"John 11:32-44",
       note:"Jesus weeps, then raises his friend Lazarus from the dead.",
       text:"Now when Mary came to where Jesus was and saw him, she fell at his feet, saying to him, \"Lord, if you had been here, my brother would not have died.\" When Jesus saw her weeping, and the Jews who had come with her also weeping, he was deeply moved in his spirit and greatly troubled. And he said, \"Where have you laid him?\" They said to him, \"Lord, come and see.\" Jesus wept. So the Jews said, \"See how he loved him!\" But some of them said, \"Could not he who opened the eyes of the blind man also have kept this man from dying?\" Then Jesus, deeply moved again, came to the tomb. It was a cave, and a stone lay against it. Jesus said, \"Take away the stone.\" Martha, the sister of the dead man, said to him, \"Lord, by this time there will be an odor, for he has been dead four days.\" Jesus said to her, \"Did I not tell you that if you believed you would see the glory of God?\" So they took away the stone. And Jesus lifted up his eyes and said, \"Father, I thank you that you have heard me. I knew that you always hear me, but I said this on account of the people standing around, that they may believe that you sent me.\" When he had said these things, he cried out with a loud voice, \"Lazarus, come out.\" The man who had died came out, his hands and feet bound with linen strips, and his face wrapped with a cloth. Jesus said to them, \"Unbind him, and let him go.\"" },
@@ -646,12 +817,18 @@
     { id:"l27", title:"Jesus Appears to Thomas", type:"passage", targetWpm:21, ref:"John 20:19-29",
       note:"Jesus appears to Thomas, who doubted the resurrection.",
       text:"On the evening of that day, the first day of the week, the doors being locked where the disciples were for fear of the Jews, Jesus came and stood among them and said to them, \"Peace be with you.\" When he had said this, he showed them his hands and his side. Then the disciples were glad when they saw the Lord. Jesus said to them again, \"Peace be with you. As the Father has sent me, even so I am sending you.\" And when he had said this, he breathed on them and said to them, \"Receive the Holy Spirit. If you forgive the sins of any, they are forgiven them; if you withhold forgiveness from any, it is withheld.\" Now Thomas, one of the twelve, called the Twin, was not with them when Jesus came. So the other disciples told him, \"We have seen the Lord.\" But he said to them, \"Unless I see in his hands the mark of the nails, and place my finger into the mark of the nails, and place my hand into his side, I will never believe.\" Eight days later, his disciples were inside again, and Thomas was with them. Although the doors were locked, Jesus came and stood among them and said, \"Peace be with you.\" Then he said to Thomas, \"Put your finger here, and see my hands; and put out your hand, and place it in my side. Do not disbelieve, but believe.\" Thomas answered him, \"My Lord and my God!\" Jesus said to him, \"Have you believed because you have seen me? Blessed are those who have not seen and yet have believed.\"" },
+    { id:"l57", title:"The Great Commission", type:"passage", targetWpm:21, ref:"Matthew 28:18-20",
+      note:"Jesus' last words in Matthew: go and make disciples, and I am with you always.",
+      text:"And Jesus came and said to them, \"All authority in heaven and on earth has been given to me. Go therefore and make disciples of all nations, baptizing them in the name of the Father and of the Son and of the Holy Spirit, teaching them to observe all that I have commanded you. And behold, I am with you always, to the end of the age.\"" },
     { id:"l28", title:"More Than Conquerors (Part 1)", type:"passage", targetWpm:21, ref:"Romans 8:28-34",
       note:"A promise that nothing can separate us from God's purposes.",
       text:"And we know that for those who love God all things work together for good, for those who are called according to his purpose. For those whom he foreknew he also predestined to be conformed to the image of his Son, in order that he might be the firstborn among many brothers. And those whom he predestined he also called, and those whom he called he also justified, and those whom he justified he also glorified. What then shall we say to these things? If God is for us, who can be against us? He who did not spare his own Son but gave him up for us all, how will he not also with him graciously give us all things? Who shall bring any charge against God's elect? It is God who justifies. Who is to condemn? Christ Jesus is the one who died - more than that, who was raised - who is at the right hand of God, who indeed is interceding for us." },
     { id:"l29", title:"More Than Conquerors (Part 2)", type:"passage", targetWpm:22, ref:"Romans 8:35-39",
       note:"Nothing in all creation can separate us from God's love.",
       text:"Who shall separate us from the love of Christ? Shall tribulation, or distress, or persecution, or famine, or nakedness, or danger, or sword? As it is written, \"For your sake we are being killed all the day long; we are regarded as sheep to be slaughtered.\" No, in all these things we are more than conquerors through him who loved us. For I am sure that neither death nor life, nor angels nor rulers, nor things present nor things to come, nor powers, nor height nor depth, nor anything else in all creation, will be able to separate us from the love of God in Christ Jesus our Lord." },
+    { id:"l58", title:"A Living Sacrifice", type:"passage", targetWpm:22, ref:"Romans 12:1-2",
+      note:"Giving our whole selves to God, and letting him make our minds new.",
+      text:"I appeal to you therefore, brothers, by the mercies of God, to present your bodies as a living sacrifice, holy and acceptable to God, which is your spiritual worship. Do not be conformed to this world, but be transformed by the renewal of your mind, that by testing you may discern what is the will of God, what is good and acceptable and perfect." },
     { id:"l30", title:"The Way of Love (Part 1)", type:"passage", targetWpm:22, ref:"1 Corinthians 13:1-7",
       note:"Paul describes what real love looks like, part one.",
       text:"If I speak in the tongues of men and of angels, but have not love, I am a noisy gong or a clanging cymbal. And if I have prophetic powers, and understand all mysteries and all knowledge, and if I have all faith, so as to remove mountains, but have not love, I am nothing. If I give away all I have, and if I deliver up my body to be burned, but have not love, I gain nothing. Love is patient and kind; love does not envy or boast; it is not arrogant or rude. It does not insist on its own way; it is not irritable or resentful; it does not rejoice at wrongdoing, but rejoices with the truth. Love bears all things, believes all things, hopes all things, endures all things." },
@@ -661,15 +838,27 @@
     { id:"l32", title:"The Fruit of the Spirit", type:"passage", targetWpm:23, ref:"Galatians 5:22-26",
       note:"The fruit of the Spirit, in Paul's own words.",
       text:"But the fruit of the Spirit is love, joy, peace, patience, kindness, goodness, faithfulness, gentleness, self-control; against such things there is no law. And those who belong to Christ Jesus have crucified the flesh with its passions and desires. If we live by the Spirit, let us also keep in step with the Spirit. Let us not become conceited, provoking one another, envying one another." },
+    { id:"l59", title:"Saved by Grace", type:"passage", targetWpm:23, ref:"Ephesians 2:8-10",
+      note:"Salvation is God's gift, and he made us for good works.",
+      text:"For by grace you have been saved through faith. And this is not your own doing; it is the gift of God, not a result of works, so that no one may boast. For we are his workmanship, created in Christ Jesus for good works, which God prepared beforehand, that we should walk in them." },
+    { id:"l60", title:"Be Kind to One Another", type:"passage", targetWpm:23, ref:"Ephesians 4:29-32",
+      note:"Kind words, tender hearts, and forgiving each other, just as God forgave us.",
+      text:"Let no corrupting talk come out of your mouths, but only such as is good for building up, as fits the occasion, that it may give grace to those who hear. And do not grieve the Holy Spirit of God, by whom you were sealed for the day of redemption. Let all bitterness and wrath and anger and clamor and slander be put away from you, along with all malice. Be kind to one another, tenderhearted, forgiving one another, as God in Christ forgave you." },
     { id:"l33", title:"The Armor of God", type:"passage", targetWpm:23, ref:"Ephesians 6:10-18",
       note:"Paul describes the full armor of God.",
       text:"Finally, be strong in the Lord and in the strength of his might. Put on the whole armor of God, that you may be able to stand against the schemes of the devil. For we do not wrestle against flesh and blood, but against the rulers, against the authorities, against the cosmic powers over this present darkness, against the spiritual forces of evil in the heavenly places. Therefore take up the whole armor of God, that you may be able to withstand in the evil day, and having done all, to stand firm. Stand therefore, having fastened on the belt of truth, and having put on the breastplate of righteousness, and, as shoes for your feet, having put on the readiness given by the gospel of peace. In all circumstances take up the shield of faith, with which you can extinguish all the flaming darts of the evil one; and take the helmet of salvation, and the sword of the Spirit, which is the word of God, praying at all times in the Spirit, with all prayer and supplication. To that end, keep alert with all perseverance, making supplication for all the saints." },
+    { id:"l61", title:"Every Knee Should Bow", type:"passage", targetWpm:23, ref:"Philippians 2:3-11",
+      note:"Put others first, just as Jesus humbled himself for us.",
+      text:"Do nothing from selfish ambition or conceit, but in humility count others more significant than yourselves. Let each of you look not only to his own interests, but also to the interests of others. Have this mind among yourselves, which is yours in Christ Jesus, who, though he was in the form of God, did not count equality with God a thing to be grasped, but emptied himself, by taking the form of a servant, being born in the likeness of men. And being found in human form, he humbled himself by becoming obedient to the point of death, even death on a cross. Therefore God has highly exalted him and bestowed on him the name that is above every name, so that at the name of Jesus every knee should bow, in heaven and on earth and under the earth, and every tongue confess that Jesus Christ is Lord, to the glory of God the Father." },
     { id:"l34", title:"Rejoice in the Lord Always", type:"passage", targetWpm:23, ref:"Philippians 4:4-9",
       note:"Rejoice always, and think on what is good and true.",
       text:"Rejoice in the Lord always; again I will say, rejoice. Let your reasonableness be known to everyone. The Lord is at hand; do not be anxious about anything, but in everything by prayer and supplication with thanksgiving let your requests be made known to God. And the peace of God, which surpasses all understanding, will guard your hearts and your minds in Christ Jesus. Finally, brothers, whatever is true, whatever is honorable, whatever is just, whatever is pure, whatever is lovely, whatever is commendable, if there is any excellence, if there is anything worthy of praise, think about these things. What you have learned and received and heard and seen in me - practice these things, and the God of peace will be with you." },
     { id:"l35", title:"Put On Compassion", type:"passage", targetWpm:24, ref:"Colossians 3:12-17",
       note:"Instructions for a compassionate, thankful heart.",
       text:"Put on then, as God's chosen ones, holy and beloved, compassionate hearts, kindness, humility, meekness, and patience, bearing with one another and, if one has a complaint against another, forgiving each other; as the Lord has forgiven you, so you also must forgive. And above all these put on love, which binds everything together in perfect harmony. And let the peace of Christ rule in your hearts, to which indeed you were called in one body. And be thankful. Let the word of Christ dwell in you richly, teaching and admonishing one another in all wisdom, singing psalms and hymns and spiritual songs, with thankfulness in your hearts to God. And whatever you do, in word or deed, do everything in the name of the Lord Jesus, giving thanks to God the Father through him." },
+    { id:"l62", title:"Rejoice Always", type:"passage", targetWpm:24, ref:"1 Thessalonians 5:14-18",
+      note:"Help each other, do good, and give thanks in everything.",
+      text:"And we urge you, brothers, admonish the idle, encourage the fainthearted, help the weak, be patient with them all. See that no one repays anyone evil for evil, but always seek to do good to one another and to everyone. Rejoice always, pray without ceasing, give thanks in all circumstances; for this is the will of God in Christ Jesus for you." },
     { id:"l36", title:"Count It All Joy", type:"passage", targetWpm:24, ref:"James 1:2-8",
       note:"Finding joy even in hard times, and asking God for wisdom.",
       text:"Count it all joy, my brothers, when you meet trials of various kinds, for you know that the testing of your faith produces steadfastness. And let steadfastness have its full effect, that you may be perfect and complete, lacking in nothing. If any of you lacks wisdom, let him ask God, who gives generously to all without reproach, and it will be given him. But let him ask in faith, with no doubting, for the one who doubts is like a wave of the sea that is driven and tossed by the wind. For that person must not suppose that he will receive anything from the Lord; he is a double-minded man, unstable in all his ways." },
@@ -689,6 +878,23 @@
       note:"The Bible's hopeful ending — no more tears, no more pain.",
       text:"Then I saw a new heaven and a new earth, for the first heaven and the first earth had passed away, and the sea was no more. And I saw the holy city, new Jerusalem, coming down out of heaven from God, prepared as a bride adorned for her husband. And I heard a loud voice from the throne saying, \"Behold, the dwelling place of God is with man. He will dwell with them, and they will be his people, and God himself will be with them as their God. He will wipe away every tear from their eyes, and death shall be no more, neither shall there be mourning, nor crying, nor pain anymore, for the former things have passed away.\"" }
   ];
+
+  // The lesson path reads as a journey through Scripture itself, following
+  // the actual order of the LESSONS array above.
+  var ERAS = [
+    { startId:"l1",  key:"training",   label:"The Scribe's Training", tagline:"Learning the keyboard, one letter at a time.", icon:"🪶", tint:"#B8860B" },
+    { startId:"l9",  key:"beginning",  label:"In the Beginning",      tagline:"Stories, songs, and promises of the Old Testament.", icon:"🌅", tint:"#A0722E" },
+    { startId:"l12", key:"gospels",    label:"The Gospels",           tagline:"The life and words of Jesus.",                 icon:"🕊️", tint:"#3E7CB1" },
+    { startId:"l28", key:"church",     label:"The Early Church",      tagline:"Letters to the first believers.",              icon:"✉️", tint:"#2F8F6B" },
+    { startId:"l41", key:"revelation", label:"The Promise Fulfilled", tagline:"A new heaven and a new earth.",                icon:"👑", tint:"#C9A227" }
+  ];
+  // Eras start at a lesson id, so new passages can be slotted in anywhere.
+  ERAS.forEach(function(e){ e.startIndex = LESSONS.findIndex(function(l){ return l.id === e.startId; }); });
+  function eraForIndex(i){
+    var found = ERAS[0];
+    ERAS.forEach(function(e){ if (i >= e.startIndex) found = e; });
+    return found;
+  }
 
   function subtitleFor(lesson){
     if (lesson.type === "chars") return lesson.keys.join(" ").toUpperCase();
@@ -711,20 +917,9 @@
     0: ["Slow and steady — try again with care.","Take your time copying each word."]
   };
 
-  function slugify(name){
-    return name.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || "scribe";
-  }
-
   // =====================================================================
   // DATA LAYER (Supabase / Postgres)
   // =====================================================================
-  function normalizeProfile(row){
-    if (!row) return null;
-    var p = Object.assign({}, row, { _id: row.id });
-    if (!p.progress) p.progress = {};
-    if (!p.log) p.log = [];
-    return p;
-  }
   function throwIfError(error){ if (error) throw error; }
 
   function totalStars(profile){
@@ -732,65 +927,113 @@
     Object.keys((profile && profile.progress) || {}).forEach(function(id){ sum += (profile.progress[id].stars || 0); });
     return sum;
   }
+  function normalizeKidRow(row){
+    if (!row) return null;
+    var p = Object.assign({}, row, { _id: row.id });
+    if (!p.progress) p.progress = {};
+    if (!p.log) p.log = [];
+    return p;
+  }
+
+  var KID_TOKEN_KEY = "theYoungScribe.kidToken";
 
   var DataLayer = {
-    async listProfiles(){
-      var res = await sb.from("profiles").select("*");
-      throwIfError(res.error);
-      return res.data.map(normalizeProfile);
+    kid: {
+      async login(username, password){
+        var res = await sb.rpc("v2_kid_login", { p_username: username, p_password: password });
+        throwIfError(res.error);
+        return res.data;
+      },
+      async resume(token){
+        var res = await sb.rpc("v2_kid_resume", { p_token: token });
+        throwIfError(res.error);
+        return res.data;
+      },
+      async recordResult(token, lessonId, result){
+        var res = await sb.rpc("v2_kid_record_result", {
+          p_token: token, p_lesson_id: lessonId, p_lesson_title: result.lessonTitle,
+          p_stars: result.stars, p_wpm: result.wpm, p_acc: result.acc, p_refs: result.refs || []
+        });
+        throwIfError(res.error);
+        return res.data;
+      },
+      async addPractice(token, day, seconds){
+        var res = await sb.rpc("v2_kid_add_practice", { p_token: token, p_day: day, p_add_seconds: seconds });
+        throwIfError(res.error);
+        return res.data;
+      },
+      async leaderboard(token){
+        var res = await sb.rpc("v2_kid_leaderboard", { p_token: token });
+        throwIfError(res.error);
+        return res.data || [];
+      }
     },
-    async getProfile(id){
-      var res = await sb.from("profiles").select("*").eq("id", id).maybeSingle();
-      throwIfError(res.error);
-      return normalizeProfile(res.data);
-    },
-    async createProfile(name, avatar, pin){
-      var base = slugify(name);
-      var id = base;
-      var n = 1;
-      while (await this.getProfile(id)){ id = base + "-" + (++n); }
-      var row = { id: id, name: name, avatar: avatar, pin: pin, created_at: Date.now(), updated_at: Date.now(), progress: {}, log: [] };
-      var res = await sb.from("profiles").insert(row);
-      throwIfError(res.error);
-      return normalizeProfile(row);
-    },
-    async updateKidPin(id, pin){
-      var res = await sb.from("profiles").update({ pin: pin, updated_at: Date.now() }).eq("id", id);
-      throwIfError(res.error);
-    },
-    async deleteProfile(id){
-      var res = await sb.from("profiles").delete().eq("id", id);
-      throwIfError(res.error);
-    },
-    async recordResult(id, lessonId, result){
-      var current = await this.getProfile(id);
-      var prevProgress = (current && current.progress) || {};
-      var prev = prevProgress[lessonId] || { stars:0, bestWpm:0, bestAccuracy:0 };
-      var merged = {
-        stars: Math.max(prev.stars, result.stars),
-        bestWpm: Math.max(prev.bestWpm, result.wpm),
-        bestAccuracy: Math.max(prev.bestAccuracy, result.acc)
-      };
-      var newProgress = Object.assign({}, prevProgress);
-      newProgress[lessonId] = merged;
-      var log = (current && current.log) || [];
-      log = log.concat([{
-        lessonId: lessonId, lessonTitle: result.lessonTitle, stars: result.stars,
-        wpm: result.wpm, acc: result.acc, refs: result.refs || [], at: Date.now()
-      }]);
-      if (log.length > 40) log = log.slice(log.length - 40);
-      var res = await sb.from("profiles").update({ progress: newProgress, log: log, updated_at: Date.now() }).eq("id", id);
-      throwIfError(res.error);
-      return { merged: merged, prev: prev };
-    },
-    async getAdminConfig(){
-      var res = await sb.from("app_config").select("*").eq("id", "admin").maybeSingle();
-      throwIfError(res.error);
-      return res.data;
-    },
-    async setAdminPin(pin){
-      var res = await sb.from("app_config").upsert({ id: "admin", pin: pin, updated_at: Date.now() });
-      throwIfError(res.error);
+    parent: {
+      async signUp(email, password){
+        var res = await sb.auth.signUp({ email: email, password: password });
+        throwIfError(res.error);
+        return res.data;
+      },
+      async signIn(email, password){
+        var res = await sb.auth.signInWithPassword({ email: email, password: password });
+        throwIfError(res.error);
+        return res.data;
+      },
+      async signOut(){ await sb.auth.signOut(); },
+      async sendPasswordReset(email, redirectTo){
+        var res = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirectTo });
+        throwIfError(res.error);
+      },
+      async updatePassword(password){
+        var res = await sb.auth.updateUser({ password: password });
+        throwIfError(res.error);
+        return res.data.user;
+      },
+      async getSession(){
+        var res = await sb.auth.getSession();
+        return res.data ? res.data.session : null;
+      },
+      async completeSignup(inviteCode, familyName, adminPin){
+        var res = await sb.rpc("v2_complete_signup", { p_invite_code: inviteCode, p_family_name: familyName, p_admin_pin: adminPin });
+        throwIfError(res.error);
+      },
+      async getFamily(uid){
+        var res = await sb.from("v2_families").select("*").eq("id", uid).maybeSingle();
+        throwIfError(res.error);
+        return res.data;
+      },
+      async setAdminPin(uid, pin){
+        var res = await sb.from("v2_families").update({ admin_pin: pin }).eq("id", uid);
+        throwIfError(res.error);
+      },
+      async listKids(uid){
+        var res = await sb.from("v2_kids").select("*").eq("family_id", uid);
+        throwIfError(res.error);
+        return (res.data || []).map(normalizeKidRow);
+      },
+      async createKid(username, password, name, avatar){
+        var res = await sb.rpc("v2_create_kid", { p_username: username, p_password: password, p_name: name, p_avatar: avatar });
+        throwIfError(res.error);
+        return res.data;
+      },
+      async setKidPassword(kidId, newPassword){
+        var res = await sb.rpc("v2_set_kid_password", { p_kid_id: kidId, p_new_password: newPassword });
+        throwIfError(res.error);
+      },
+      async deleteKid(kidId){
+        var res = await sb.from("v2_kids").delete().eq("id", kidId);
+        throwIfError(res.error);
+      },
+      async generateInviteCode(note){
+        var res = await sb.rpc("v2_generate_invite_code", { p_note: note });
+        throwIfError(res.error);
+        return res.data;
+      },
+      async listInviteCodes(){
+        var res = await sb.rpc("v2_list_invite_codes");
+        throwIfError(res.error);
+        return res.data || [];
+      }
     }
   };
 
@@ -803,28 +1046,32 @@
   var keystrokes = 0;
   var mistakes = 0;
   var finished = false;
-  var isParentAuthed = false;
   var threeStarStreak = 0;
+  var currentFamily = null; // {id, family_name, admin_pin, is_owner} when a parent is signed in
 
   // ---------- element refs ----------
   var el = {};
-  ["playerBadge","playerAvatar","playerName","playerStars","switchPlayerBtn","leaderboardBtn","parentPortalBtn","muteBtn",
-   "screen-kid-login","screen-map","screen-typing","screen-results","screen-leaderboard","screen-admin",
-   "loginError","profileGrid",
+  ["playerBadge","playerAvatar","playerName","playerStars","leaderboardBtn","parentBadge","parentFamilyLabel","familySealLetter","portalSealLetter","parentPortalBtn","switchUserBtn","muteBtn","musicToggleBtn",
+   "screen-landing","screen-kid-auth","screen-parent-auth","screen-map","screen-typing","screen-results","screen-leaderboard","screen-admin",
+   "goKidBtn","goParentBtn",
+   "kidUsername","kidPassword","kidAuthError","kidLoginBtn","kidAuthBackBtn",
+   "parentAuthTitle","parentEmail","parentPassword","parentFamilyName","parentInviteCode","parentAdminPin","parentAuthError","parentAuthHint","parentAuthSubmit","parentAuthBackBtn","parentPassword2","forgotPasswordBtn",
    "lessonPath","typingEyebrow","typingTitle","lessonNote","quitLessonBtn","finishLessonBtn",
    "statWpm","statAcc","statTime","statErr","progressFill",
    "typeField","typeText","typeInput","typeOverlay","verseRefs","virtualKeyboard","handsOverlay","handsToggleBtn",
+   "goalChip","goalFill","goalMin","resToday",
+   "kbWrap","handsSvg","fingerCue","warmupPanel","warmRoundLabel","warmDots","warmSkipBtn","warmTiles","warmInput","warmOverlay",
    "resultsEyebrow","starsRow","resultsMsg","resWpm","resAcc","resTime","resultsRefs","badgeRow",
    "retryBtn","nextBtn","mapBtn",
    "boardTabs","boardRows","closeLeaderboardBtn",
-   "closeAdminBtn","kidsList","newKidName","avatarPick","newKidPin","addKidBtn","addKidError",
-   "dashGrid","newParentPin","changeParentPinBtn","parentPinError",
-   "pinModalBackdrop","pinModalAvatar","pinModalName","pinModalInput","pinModalError","pinModalSubmit","pinModalCancel",
-   "parentGateBackdrop","parentGateTitle","parentGateHint","parentGateInput","parentGateConfirm","parentGateError","parentGateSubmit","parentGateCancel"
+   "closeAdminBtn","kidsList","newKidName","avatarPick","newKidUsername","newKidPassword","addKidBtn","addKidError",
+   "dashGrid","newParentPin","changeParentPinBtn","parentPinError","parentSignOutBtn",
+   "ownerTabBtn","inviteNote","generateInviteBtn","inviteError","inviteList",
+   "parentGateBackdrop","parentGateTitle","parentGateInput","parentGateError","parentGateSubmit","parentGateCancel"
   ].forEach(function(id){ el[id] = document.getElementById(id); });
 
-  var SCREENS = ["screen-kid-login","screen-map","screen-typing","screen-results","screen-leaderboard","screen-admin"];
-  var lastScreen = "screen-kid-login";
+  var SCREENS = ["screen-landing","screen-kid-auth","screen-parent-auth","screen-map","screen-typing","screen-results","screen-leaderboard","screen-admin"];
+  var lastScreen = "screen-landing";
 
   function showScreen(name){
     var current = SCREENS.find(function(s){ return !el[s].hidden; });
@@ -882,6 +1129,59 @@
   });
   updateMuteIcon();
 
+  // ---------- ambient hymn-style background music ----------
+  // An original, gentle instrumental piece evoking a hymn's warmth — not a
+  // reproduction of a specific hymn (too easy to get a beloved melody's
+  // exact notes wrong from memory, and this can't be listened back to
+  // before shipping). A simple I-vi-IV-V progression, soft sustained pads.
+  var MUSIC_KEY = "theYoungScribe.musicEnabled";
+  var musicEnabled = false;
+  try { var storedMusic = localStorage.getItem(MUSIC_KEY); if (storedMusic !== null) musicEnabled = storedMusic === "1"; } catch(e){}
+  var musicTimer = null;
+  var HYMN_CHORDS = [
+    [293.66, 369.99, 440.00],   // D major
+    [246.94, 293.66, 369.99],   // B minor
+    [196.00, 246.94, 293.66],   // G major
+    [220.00, 277.18, 329.63]    // A major
+  ];
+  var HYMN_CHORD_SECONDS = 4.4;
+  function playHymnChord(freqs, startAt){
+    var ctx = getAudioCtx();
+    if (!ctx) return;
+    freqs.forEach(function(freq){
+      [["sine", 0.05], ["triangle", 0.02]].forEach(function(voice){
+        var osc = ctx.createOscillator();
+        var g = ctx.createGain();
+        osc.type = voice[0];
+        osc.frequency.value = freq;
+        var t0 = ctx.currentTime + startAt;
+        var dur = HYMN_CHORD_SECONDS;
+        g.gain.setValueAtTime(0, t0);
+        g.gain.linearRampToValueAtTime(voice[1], t0 + 1.1);
+        g.gain.linearRampToValueAtTime(voice[1], t0 + dur - 1.3);
+        g.gain.linearRampToValueAtTime(0, t0 + dur);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(t0); osc.stop(t0 + dur + 0.1);
+      });
+    });
+  }
+  function scheduleHymnLoop(){
+    if (!musicEnabled) return;
+    HYMN_CHORDS.forEach(function(chord, i){ playHymnChord(chord, i * HYMN_CHORD_SECONDS); });
+    musicTimer = setTimeout(scheduleHymnLoop, HYMN_CHORDS.length * HYMN_CHORD_SECONDS * 1000);
+  }
+  function updateMusicToggle(){
+    el.musicToggleBtn.textContent = musicEnabled ? "🎵 Music On" : "🎵 Music Off";
+    if (musicEnabled && !musicTimer) scheduleHymnLoop();
+    if (!musicEnabled && musicTimer){ clearTimeout(musicTimer); musicTimer = null; }
+  }
+  el.musicToggleBtn.addEventListener("click", function(){
+    musicEnabled = !musicEnabled;
+    try { localStorage.setItem(MUSIC_KEY, musicEnabled ? "1" : "0"); } catch(e){}
+    updateMusicToggle();
+  });
+  updateMusicToggle();
+
   // ---------- confetti ----------
   var CONFETTI_COLORS = ["#B8860B", "#C0392B", "#2F8F6B", "#2E5C9A", "#6B3FA0"];
   function burstConfetti(){
@@ -935,92 +1235,340 @@
   }
 
   // =====================================================================
-  // KID LOGIN
+  // LANDING + AUTH
   // =====================================================================
-  async function renderProfileGrid(){
-    el.profileGrid.innerHTML = '<p style="color:var(--muted);">Loading scribes…</p>';
-    el.loginError.hidden = true;
+  var PENDING_SIGNUP_KEY = "theYoungScribe.pendingSignup";
+
+  function updateSwitchUserBtn(){
+    el.switchUserBtn.hidden = !(currentProfile || currentFamily);
+  }
+
+  // =====================================================================
+  // DAILY PRACTICE GOAL — counts active typing time (warm-ups and lessons)
+  // per kid per day. A pause longer than IDLE_GAP_MS between keys isn't
+  // counted, so sitting idle doesn't fill the ring.
+  //
+  // Supabase holds the total (v2_kids.practice, via v2_kid_add_practice) so
+  // it follows the kid across computers and shows on the parent dashboard.
+  // Seconds not yet synced are kept in localStorage, so closing the tab or
+  // a dropped connection never loses time; they're sent on the next sync.
+  // =====================================================================
+  var DAILY_GOAL_MIN = 20;
+  var IDLE_GAP_MS = 10000;
+  var SYNC_EVERY_MS = 30000;
+  var MAX_SYNC_SECONDS = 600; // the server caps one call at 10 minutes
+  var practice = { kidId:null, token:null, day:"", serverMs:0, pendingMs:0, lastKey:0, goalJustMet:false, syncing:false };
+  function todayKey(){
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function practiceStoreKey(kidId){ return "theYoungScribe.practice." + kidId; }
+  function practiceTotalMs(){ return practice.serverMs + practice.pendingMs; }
+  function practiceMinutes(){ return Math.floor(practiceTotalMs() / 60000); }
+  function savePracticeLocal(p){
+    p = p || practice;
+    if (!p.kidId) return;
     try {
-      var profiles = await DataLayer.listProfiles();
-      el.profileGrid.innerHTML = "";
-      profiles.forEach(function(p){
-        var card = document.createElement("button");
-        card.type = "button";
-        card.className = "keycap profile-card";
-        card.innerHTML =
-          '<span class="avatar">' + p.avatar + '</span>' +
-          '<span class="pname"></span>' +
-          '<span class="pstars">' + totalStars(p) + ' ★</span>';
-        card.querySelector(".pname").textContent = p.name;
-        card.addEventListener("click", function(){ openPinModal(p); });
-        el.profileGrid.appendChild(card);
-      });
+      localStorage.setItem(practiceStoreKey(p.kidId),
+        JSON.stringify({ day:p.day, serverMs:p.serverMs, pendingMs:p.pendingMs }));
+    } catch(e){}
+  }
+  function ensurePracticeLoaded(){
+    if (!currentProfile) return false;
+    if (practice.kidId === currentProfile._id && practice.day === todayKey()) return true;
+    if (practice.kidId && practice.pendingMs >= 1000) syncPractice(); // finish the old day / old kid first
+    practice = { kidId:currentProfile._id, token:currentProfile.token, day:todayKey(), serverMs:0, pendingMs:0, lastKey:0, goalJustMet:false, syncing:false };
+    try {
+      var saved = JSON.parse(localStorage.getItem(practiceStoreKey(practice.kidId)) || "null");
+      if (saved && saved.day === practice.day){
+        practice.serverMs = saved.serverMs || 0;
+        // Time saved by the earlier on-device-only version counts as unsynced.
+        practice.pendingMs = saved.pendingMs || (saved.serverMs === undefined ? saved.ms || 0 : 0);
+      }
+    } catch(e){}
+    syncPractice(); // fetches the real total (and sends anything pending)
+    return true;
+  }
+  // Sends pending seconds (or just reads the total) and refreshes the ring.
+  async function syncPractice(){
+    var p = practice;
+    if (!p.kidId || !p.token || p.syncing) return;
+    p.syncing = true;
+    var secs = Math.min(Math.floor(p.pendingMs / 1000), MAX_SYNC_SECONDS);
+    p.pendingMs -= secs * 1000;
+    try {
+      var total = await DataLayer.kid.addPractice(p.token, p.day, secs);
+      if (typeof total === "number") p.serverMs = Math.max(p.serverMs, total * 1000);
     } catch(e){
-      el.profileGrid.innerHTML = "";
-      el.loginError.hidden = false;
-      el.loginError.textContent = "Couldn't reach the scribe list. Check your internet connection and try again.";
+      p.pendingMs += secs * 1000; // keep it for the next try
     }
+    p.syncing = false;
+    savePracticeLocal(p);
+    if (p !== practice) return;
+    updateGoalChip();
+    if (secs === MAX_SYNC_SECONDS && p.pendingMs >= 1000) syncPractice();
   }
-
-  function openPinModal(profile){
-    el.pinModalAvatar.textContent = profile.avatar;
-    el.pinModalName.textContent = "Enter " + profile.name + "'s PIN";
-    el.pinModalInput.value = "";
-    el.pinModalError.textContent = "";
-    el.pinModalBackdrop.hidden = false;
-    el.pinModalInput.focus();
-    el.pinModalBackdrop.dataset.profileId = profile._id;
-  }
-  function closePinModal(){ el.pinModalBackdrop.hidden = true; }
-
-  async function submitPin(){
-    var id = el.pinModalBackdrop.dataset.profileId;
-    var entered = el.pinModalInput.value.trim();
-    var profile = await DataLayer.getProfile(id);
-    if (!profile){ el.pinModalError.textContent = "That profile no longer exists."; return; }
-    if (entered !== String(profile.pin)){
-      el.pinModalError.textContent = "That's not the right PIN. Try again.";
-      el.pinModalInput.value = "";
-      el.pinModalInput.focus();
-      return;
+  function recordPracticeKey(){
+    if (!ensurePracticeLoaded()) return;
+    var now = Date.now();
+    if (practice.lastKey && now - practice.lastKey < IDLE_GAP_MS){
+      var before = practiceTotalMs(), goalMs = DAILY_GOAL_MIN * 60000;
+      practice.pendingMs += now - practice.lastKey;
+      if (before < goalMs && practiceTotalMs() >= goalMs) practice.goalJustMet = true;
+      savePracticeLocal();
+      if (Math.floor(before / 60000) !== practiceMinutes()) updateGoalChip();
+      if (practice.pendingMs >= SYNC_EVERY_MS) syncPractice();
     }
-    closePinModal();
-    await enterProfile(profile);
+    practice.lastKey = now;
   }
-  el.pinModalSubmit.addEventListener("click", submitPin);
-  el.pinModalCancel.addEventListener("click", closePinModal);
-  el.pinModalInput.addEventListener("keydown", function(e){ if (e.key === "Enter") submitPin(); });
+  function updateGoalChip(){
+    if (!currentProfile || practice.kidId !== currentProfile._id) return;
+    var frac = Math.min(1, practiceTotalMs() / (DAILY_GOAL_MIN * 60000));
+    el.goalFill.style.strokeDashoffset = (94.25 * (1 - frac)).toFixed(2);
+    el.goalMin.textContent = practiceMinutes() + "/" + DAILY_GOAL_MIN;
+    el.goalChip.classList.toggle("met", frac >= 1);
+    el.goalChip.title = frac >= 1 ? "Daily goal reached — " + practiceMinutes() + " minutes of practice today!"
+      : practiceMinutes() + " of " + DAILY_GOAL_MIN + " minutes practiced today";
+  }
+  document.addEventListener("visibilitychange", function(){ if (document.hidden) syncPractice(); });
 
-  async function enterProfile(profile){
-    currentProfile = profile;
+  function updatePlayerBadge(){
+    if (!currentProfile){ el.playerBadge.hidden = true; updateSwitchUserBtn(); return; }
+    el.playerBadge.hidden = false;
+    el.playerAvatar.textContent = currentProfile.avatar;
+    el.playerName.textContent = currentProfile.name;
+    el.playerStars.textContent = totalStars(currentProfile) + " ★";
+    ensurePracticeLoaded();
+    updateGoalChip();
+    updateSwitchUserBtn();
+  }
+  function updateParentBadge(){
+    if (!currentFamily){ el.parentBadge.hidden = true; updateSwitchUserBtn(); return; }
+    el.parentBadge.hidden = false;
+    el.parentFamilyLabel.textContent = currentFamily.family_name;
+    el.familySealLetter.textContent = (currentFamily.family_name || "?").trim().charAt(0).toUpperCase() || "?";
+    updateSwitchUserBtn();
+  }
+
+  el.switchUserBtn.addEventListener("click", async function(){
+    if (currentProfile){
+      syncPractice();
+      currentProfile = null;
+      try { localStorage.removeItem(KID_TOKEN_KEY); } catch(e){}
+      updatePlayerBadge();
+    }
+    if (currentFamily){
+      currentFamily = null;
+      try { await DataLayer.parent.signOut(); } catch(e){}
+      updateParentBadge();
+    }
+    showScreen("screen-landing");
+  });
+
+  // ---- kid login ----
+  el.goKidBtn.addEventListener("click", function(){
+    el.kidUsername.value = ""; el.kidPassword.value = ""; el.kidAuthError.textContent = "";
+    showScreen("screen-kid-auth");
+    el.kidUsername.focus();
+  });
+  el.kidAuthBackBtn.addEventListener("click", function(){ showScreen("screen-landing"); });
+
+  async function enterKidSession(data){
+    currentProfile = { _id: data.kidId, token: data.token, family_id: data.familyId, name: data.name, avatar: data.avatar, progress: data.progress || {}, log: data.log || [] };
     updatePlayerBadge();
     await renderLessonMap();
     showScreen("screen-map");
   }
 
-  function updatePlayerBadge(){
-    if (!currentProfile){ el.playerBadge.hidden = true; return; }
-    el.playerBadge.hidden = false;
-    el.playerAvatar.textContent = currentProfile.avatar;
-    el.playerName.textContent = currentProfile.name;
-    el.playerStars.textContent = totalStars(currentProfile) + " ★";
+  async function submitKidLogin(){
+    var username = el.kidUsername.value.trim();
+    var password = el.kidPassword.value;
+    el.kidAuthError.textContent = "";
+    if (!username || !password){ el.kidAuthError.textContent = "Enter your username and password."; return; }
+    el.kidLoginBtn.disabled = true;
+    try {
+      var data = await DataLayer.kid.login(username, password);
+      if (!data){ el.kidAuthError.textContent = "That username or password isn't right."; return; }
+      try { localStorage.setItem(KID_TOKEN_KEY, data.token); } catch(e){}
+      await enterKidSession(data);
+    } catch(e){
+      el.kidAuthError.textContent = "Couldn't log in — check your connection and try again.";
+    } finally {
+      el.kidLoginBtn.disabled = false;
+    }
+  }
+  el.kidLoginBtn.addEventListener("click", submitKidLogin);
+  el.kidPassword.addEventListener("keydown", function(e){ if (e.key === "Enter") submitKidLogin(); });
+
+  // ---- parent sign in / sign up ----
+  var parentAuthMode = "signin";
+  function setParentAuthMode(mode){
+    parentAuthMode = mode;
+    document.querySelectorAll('#screen-parent-auth .board-tab').forEach(function(t){ t.classList.toggle("active", t.dataset.mode === mode); });
+    var isSignup = mode === "signup", isReset = mode === "reset";
+    el.parentAuthTitle.textContent = isReset ? "Choose a new password" : isSignup ? "Create your family" : "Sign in to your family";
+    el.parentFamilyName.hidden = !isSignup;
+    el.parentInviteCode.hidden = !isSignup;
+    el.parentAdminPin.hidden = !isSignup;
+    // Reset mode: only the two new-password boxes, no tabs or email.
+    el.parentEmail.hidden = isReset;
+    el.parentPassword2.hidden = !isReset;
+    el.parentPassword.placeholder = isReset ? "New password (6+ characters)" : "Password";
+    el.parentPassword.autocomplete = isReset || isSignup ? "new-password" : "current-password";
+    document.querySelector("#screen-parent-auth .board-tabs").hidden = isReset;
+    el.forgotPasswordBtn.hidden = mode !== "signin";
+    el.parentAuthSubmit.textContent = isReset ? "Save New Password" : isSignup ? "Create Family" : "Sign In";
+    el.parentAuthError.textContent = "";
+    el.parentAuthHint.hidden = true;
+  }
+  document.querySelectorAll('#screen-parent-auth .board-tab').forEach(function(tab){
+    tab.addEventListener("click", function(){ setParentAuthMode(tab.dataset.mode); });
+  });
+  el.goParentBtn.addEventListener("click", function(){
+    el.parentEmail.value = ""; el.parentPassword.value = ""; el.parentFamilyName.value = ""; el.parentInviteCode.value = ""; el.parentAdminPin.value = "";
+    setParentAuthMode("signin");
+    showScreen("screen-parent-auth");
+    el.parentEmail.focus();
+  });
+  el.parentAuthBackBtn.addEventListener("click", function(){ showScreen("screen-landing"); });
+
+  async function enterParentSession(uid, family){
+    if (!family) family = await DataLayer.parent.getFamily(uid);
+    currentFamily = family;
+    updateParentBadge();
+    showScreen("screen-landing");
+    openParentPortalFlow();
   }
 
-  el.switchPlayerBtn.addEventListener("click", function(){
-    currentProfile = null;
-    updatePlayerBadge();
-    renderProfileGrid();
-    showScreen("screen-kid-login");
+  async function finishParentSignIn(uid){
+    var family = await DataLayer.parent.getFamily(uid);
+    if (!family){
+      var pending = null;
+      try { var raw = localStorage.getItem(PENDING_SIGNUP_KEY); if (raw) pending = JSON.parse(raw); } catch(e){}
+      if (pending){
+        await DataLayer.parent.completeSignup(pending.inviteCode, pending.familyName, pending.adminPin);
+        try { localStorage.removeItem(PENDING_SIGNUP_KEY); } catch(e){}
+        family = await DataLayer.parent.getFamily(uid);
+      } else {
+        el.parentAuthError.textContent = "Your email is confirmed, but your family setup wasn't finished. Enter your family details and use \"Create Family\" again.";
+        setParentAuthMode("signup");
+        showScreen("screen-parent-auth");
+        return;
+      }
+    }
+    await enterParentSession(uid, family);
+  }
+
+  async function submitParentAuth(){
+    var email = el.parentEmail.value.trim();
+    var password = el.parentPassword.value;
+    el.parentAuthError.textContent = "";
+    el.parentAuthHint.hidden = true;
+    if (parentAuthMode === "reset"){ await saveNewPassword(password, el.parentPassword2.value); return; }
+    // Already signed in but the family was never created (e.g. right after a
+    // password reset): just finish the family setup, no new account needed.
+    if (parentAuthMode === "signup"){
+      var existing = null;
+      try { existing = await DataLayer.parent.getSession(); } catch(e){}
+      if (existing && existing.user && !(await DataLayer.parent.getFamily(existing.user.id))){
+        var fName = el.parentFamilyName.value.trim(), fCode = el.parentInviteCode.value.trim(), fPin = el.parentAdminPin.value.trim();
+        if (!fName || !fCode || fPin.length < 4){ el.parentAuthError.textContent = "Fill in your family name, invite code, and a PIN of at least 4 digits."; return; }
+        el.parentAuthSubmit.disabled = true;
+        try {
+          await DataLayer.parent.completeSignup(fCode, fName, fPin);
+          await enterParentSession(existing.user.id);
+        } catch(e){
+          el.parentAuthError.textContent = (e && e.message) ? e.message : "Something went wrong — try again.";
+        } finally { el.parentAuthSubmit.disabled = false; }
+        return;
+      }
+    }
+    if (!email || !password){ el.parentAuthError.textContent = "Enter your email and password."; return; }
+    el.parentAuthSubmit.disabled = true;
+    try {
+      if (parentAuthMode === "signup"){
+        var familyName = el.parentFamilyName.value.trim();
+        var inviteCode = el.parentInviteCode.value.trim();
+        var adminPin = el.parentAdminPin.value.trim();
+        if (!familyName || !inviteCode || adminPin.length < 4){
+          el.parentAuthError.textContent = "Fill in your family name, invite code, and a PIN of at least 4 digits.";
+          return;
+        }
+        var signUpData = await DataLayer.parent.signUp(email, password);
+        if (signUpData.session){
+          await DataLayer.parent.completeSignup(inviteCode, familyName, adminPin);
+          await enterParentSession(signUpData.session.user.id);
+        } else {
+          try { localStorage.setItem(PENDING_SIGNUP_KEY, JSON.stringify({ inviteCode: inviteCode, familyName: familyName, adminPin: adminPin })); } catch(e){}
+          el.parentAuthHint.hidden = false;
+          el.parentAuthHint.textContent = "Almost there — check your email to confirm your account, then come back and sign in.";
+        }
+      } else {
+        var signInData = await DataLayer.parent.signIn(email, password);
+        await finishParentSignIn(signInData.session.user.id);
+      }
+    } catch(e){
+      el.parentAuthError.textContent = (e && e.message) ? e.message : "Something went wrong — try again.";
+    } finally {
+      el.parentAuthSubmit.disabled = false;
+    }
+  }
+  el.parentAuthSubmit.addEventListener("click", submitParentAuth);
+
+  // ---- forgot password ----
+  // Step 1: email a reset link that comes back to this same page.
+  el.forgotPasswordBtn.addEventListener("click", async function(){
+    var email = el.parentEmail.value.trim();
+    el.parentAuthError.textContent = "";
+    el.parentAuthHint.hidden = true;
+    if (!email){ el.parentAuthError.textContent = "Type your email above first, then click \"Forgot your password?\" again."; el.parentEmail.focus(); return; }
+    el.forgotPasswordBtn.disabled = true;
+    try {
+      await DataLayer.parent.sendPasswordReset(email, location.origin + location.pathname);
+      el.parentAuthHint.hidden = false;
+      el.parentAuthHint.textContent = "If " + email + " has an account, a reset link is on its way. Open it on this computer to choose a new password.";
+    } catch(e){
+      el.parentAuthError.textContent = (e && e.message) ? e.message : "Couldn't send the reset email — try again in a minute.";
+    } finally {
+      el.forgotPasswordBtn.disabled = false;
+    }
+  });
+  // Step 2: the link signs the parent in for recovery; ask for a new password.
+  function openPasswordRecovery(){
+    pendingRecovery = false;
+    el.parentPassword.value = ""; el.parentPassword2.value = "";
+    setParentAuthMode("reset");
+    showScreen("screen-parent-auth");
+    el.parentPassword.focus();
+  }
+  async function saveNewPassword(password, again){
+    if (!password || password.length < 6){ el.parentAuthError.textContent = "Use at least 6 characters."; return; }
+    if (password !== again){ el.parentAuthError.textContent = "Those two passwords don't match."; return; }
+    el.parentAuthSubmit.disabled = true;
+    try {
+      var user = await DataLayer.parent.updatePassword(password);
+      setParentAuthMode("signin");
+      await finishParentSignIn(user.id);
+    } catch(e){
+      el.parentAuthError.textContent = (e && e.message) ? e.message : "Couldn't save the new password — open the reset link again.";
+    } finally {
+      el.parentAuthSubmit.disabled = false;
+    }
+  }
+  sb.auth.onAuthStateChange(function(event){
+    if (event === "PASSWORD_RECOVERY"){ pendingRecovery = true; if (bootDone) openPasswordRecovery(); }
   });
 
   // =====================================================================
   // LESSON MAP
   // =====================================================================
+  // A lesson is open if it's the first one, if it was already finished, or
+  // if the one before it was finished. The middle rule keeps kids' finished
+  // chapters open when new passages are slotted in ahead of them.
   function isUnlocked(index){
     if (index === 0) return true;
-    var prev = LESSONS[index - 1];
-    var prog = currentProfile.progress[prev.id];
-    return !!(prog && prog.stars > 0);
+    function done(i){ var p = currentProfile.progress[LESSONS[i].id]; return !!(p && p.stars > 0); }
+    return done(index) || done(index - 1);
   }
   function nextLessonIndex(){
     for (var i = 0; i < LESSONS.length; i++){
@@ -1031,12 +1579,24 @@
   }
 
   async function renderLessonMap(){
-    var fresh = await DataLayer.getProfile(currentProfile._id);
-    if (fresh) currentProfile = fresh;
+    var fresh = await DataLayer.kid.resume(currentProfile.token);
+    if (fresh) currentProfile = { _id: fresh.kidId, token: fresh.token, family_id: fresh.familyId, name: fresh.name, avatar: fresh.avatar, progress: fresh.progress || {}, log: fresh.log || [] };
     updatePlayerBadge();
     var nextIdx = nextLessonIndex();
     el.lessonPath.innerHTML = "";
     LESSONS.forEach(function(lesson, i){
+      var era = eraForIndex(i);
+      if (era.startIndex === i){
+        var banner = document.createElement("div");
+        banner.className = "era-banner";
+        banner.style.setProperty("--tint", era.tint);
+        banner.innerHTML =
+          '<span class="era-icon">' + era.icon + '</span>' +
+          '<span class="era-text"><span class="era-label"></span><span class="era-tagline"></span></span>';
+        banner.querySelector(".era-label").textContent = era.label;
+        banner.querySelector(".era-tagline").textContent = era.tagline;
+        el.lessonPath.appendChild(banner);
+      }
       var unlocked = isUnlocked(i);
       var prog = currentProfile.progress[lesson.id];
       var stars = prog ? prog.stars : 0;
@@ -1044,6 +1604,7 @@
       node.type = "button";
       node.className = "keycap lesson-node" + (unlocked ? "" : " locked") + (i === nextIdx ? " next" : "") + (stars > 0 ? " done" : "");
       node.style.animationDelay = Math.min(i * 25, 500) + "ms";
+      node.style.setProperty("--tint", era.tint);
       var sealClass = !unlocked ? "s-locked" : stars > 0 ? "s" + stars : "s-open";
       var sealContent = !unlocked ? "🔒" : stars > 0 ? (stars + "★") : String(i + 1);
       node.innerHTML =
@@ -1088,83 +1649,297 @@
   }
   buildKeyboard();
 
-  // Position each finger pad at the exact measured location of its home
-  // key, so alignment never depends on guessing the flex layout's math.
+  // ---- Resting hands ------------------------------------------------
+  // Measured from layout (offsetLeft/offsetTop, which ignore the "pop"
+  // transform on the active key) so fingertips sit exactly on A S D F /
+  // J K L ; whatever the screen size. The hands never move: only the
+  // finger that should press the next key lights up.
   var HOME_KEY = { lp:"a", lr:"s", lm:"d", li:"f", ri:"j", rm:"k", rr:"l", rp:";" };
-  function placeFingerPad(fingerId, keyChar, side, xOffset){
-    var overlayRect = el.handsOverlay.getBoundingClientRect();
-    if (!overlayRect.width) return;
-    var keyEl = el.virtualKeyboard.querySelector('.key[data-key="' + keyChar.replace(/["\\]/g,"\\$&") + '"]');
-    if (!keyEl) return;
-    var r = keyEl.getBoundingClientRect();
-    var x = r.left - overlayRect.left + r.width / 2 + (xOffset || 0);
-    var bottomPx = overlayRect.bottom - r.top;
-    var selector = '.finger-pad[data-finger="' + fingerId + '"]' + (side ? '[data-side="' + side + '"]' : ":not([data-side])");
-    el.handsOverlay.querySelectorAll(selector).forEach(function(pad){
-      pad.style.left = x + "px";
-      pad.style.bottom = bottomPx + "px";
-    });
-  }
-  function positionHandsAtRest(){
-    Object.keys(HOME_KEY).forEach(function(f){ placeFingerPad(f, HOME_KEY[f]); });
-    placeFingerPad("th", " ", "l", -20);
-    placeFingerPad("th", " ", "r", 20);
-  }
-  window.addEventListener("resize", function(){
-    if (!el["screen-typing"].hidden) positionHandsAtRest();
-  });
-
-  function clearKeyHighlights(){
-    el.virtualKeyboard.querySelectorAll(".key.active").forEach(function(k){ k.classList.remove("active","shiftkey"); });
-    el.handsOverlay.querySelectorAll(".active").forEach(function(k){ k.classList.remove("active"); });
-  }
-  function highlightNextKey(ch){
-    clearKeyHighlights();
-    positionHandsAtRest();
-    if (ch === undefined) return;
-    var needsShift = false;
-    var base = ch;
-    if (ch >= "A" && ch <= "Z"){ base = ch.toLowerCase(); needsShift = true; }
-    else if (SHIFT_MAP[ch]){ base = SHIFT_MAP[ch]; needsShift = true; }
-    var keyEl = el.virtualKeyboard.querySelector('.key[data-key="' + base.replace(/["\\]/g,"\\$&") + '"]');
-    if (keyEl) keyEl.classList.add("active");
-    var f = FINGER[base];
-    if (f){
-      if (base !== " ") placeFingerPad(f, base);
-      el.handsOverlay.querySelectorAll('[data-finger="' + f + '"]').forEach(function(part){ part.classList.add("active"); });
-    }
-    if (needsShift){
-      var shiftId = (f && f.charAt(0) === "l") ? "shiftR" : "shiftL";
-      var shiftEl = el.virtualKeyboard.querySelector('.key[data-id="' + shiftId + '"]');
-      if (shiftEl) shiftEl.classList.add("active","shiftkey");
-      var shiftFinger = shiftId === "shiftL" ? "lp" : "rp";
-      if (shiftEl){
-        var overlayRect = el.handsOverlay.getBoundingClientRect();
-        var sr = shiftEl.getBoundingClientRect();
-        var sx = sr.left - overlayRect.left + sr.width / 2;
-        var sBottom = overlayRect.bottom - sr.top;
-        el.handsOverlay.querySelectorAll('.finger-pad[data-finger="' + shiftFinger + '"]').forEach(function(pad){
-          pad.style.left = sx + "px";
-          pad.style.bottom = sBottom + "px";
-          pad.classList.add("active");
-        });
-      }
-    }
-  }
+  var FINGER_NAME = { lp:"left pinky", lr:"left ring finger", lm:"left middle finger", li:"left index finger",
+    ri:"right index finger", rm:"right middle finger", rr:"right ring finger", rp:"right pinky", th:"thumb" };
+  var FINGER_WIDTH = { lp:.64, lr:.72, lm:.76, li:.78, ri:.78, rm:.76, rr:.72, rp:.64 };
+  var FINGER_DROP = { lp:-.45, lr:-.12, lm:0, li:-.08, ri:-.08, rm:0, rr:-.12, rp:-.45 }; // knuckle height, in rows
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var handGeom = null;
+  var lastCueChar;
 
   var HANDS_KEY = "theYoungScribe.handsVisible";
   var handsVisible = true;
   try { var storedHands = localStorage.getItem(HANDS_KEY); if (storedHands !== null) handsVisible = storedHands === "1"; } catch(e){}
+
+  function keyElFor(k){ return el.virtualKeyboard.querySelector('.key[data-key="' + k.replace(/["\\]/g,"\\$&") + '"]'); }
+  function keyBox(keyEl){
+    if (!keyEl) return null;
+    var x = keyEl.offsetLeft - el.virtualKeyboard.scrollLeft, y = keyEl.offsetTop;
+    var w = keyEl.offsetWidth, h = keyEl.offsetHeight;
+    return { left:x, top:y, w:w, h:h, x:x + w / 2, y:y + h / 2, bottom:y + h, label:keyEl.textContent };
+  }
+  function svgEl(tag, attrs, style){
+    var n = document.createElementNS(SVGNS, tag);
+    for (var a in attrs) n.setAttribute(a, attrs[a]);
+    if (style) n.setAttribute("style", style);
+    return n;
+  }
+
+  function measureHands(){
+    var W = el.kbWrap.clientWidth, H = el.kbWrap.clientHeight;
+    var a = keyBox(keyElFor("a")), z = keyBox(keyElFor("z")), space = keyBox(keyElFor(" "));
+    if (!W || !a || !a.w || !z || !space) return null;
+    var pitch = z.y - a.y, kw = a.w;
+    var palmTop = space.bottom + pitch * 0.3;
+    var g = { W:W, H:H, fingers:[], palms:[] };
+    [["lp","lr","lm","li"], ["ri","rm","rr","rp"]].forEach(function(ids, sideIdx){
+      var tips = ids.map(function(f){ return keyBox(keyElFor(HOME_KEY[f])); });
+      var cx = tips.reduce(function(s, t){ return s + t.x; }, 0) / tips.length;
+      var xs = [];
+      ids.forEach(function(f, i){
+        var t = tips[i];
+        var bx = t.x + (cx - t.x) * 0.2, by = palmTop + pitch * FINGER_DROP[f];
+        g.fingers.push({ f:f, x1:t.x, y1:t.y - t.h * 0.12, x2:bx, y2:by, w:kw * FINGER_WIDTH[f] });
+        xs.push(bx);
+      });
+      var left = Math.min.apply(null, xs) - kw * 0.42, right = Math.max.apply(null, xs) + kw * 0.42;
+      var top = palmTop - pitch * 0.15, r = kw * 0.55, bottom = H + 40, inset = kw * 0.35;
+      g.palms.push("M" + left + "," + (top + r) + " Q" + left + "," + top + " " + (left + r) + "," + top +
+        " L" + (right - r) + "," + top + " Q" + right + "," + top + " " + right + "," + (top + r) +
+        " L" + (right - inset) + "," + bottom + " L" + (left + inset) + "," + bottom + " Z");
+      // Thumb: from the inner corner of the palm up onto the space bar.
+      var inner = sideIdx === 0 ? right : left, dir = sideIdx === 0 ? 1 : -1;
+      g.fingers.push({ f:"th", x1:inner + dir * kw * 0.95, y1:space.y, x2:inner - dir * kw * 0.25, y2:top + pitch * 1.15, w:kw * 0.8 });
+    });
+    return g;
+  }
+
+  function ringAround(svg, box, color){
+    if (!box) return;
+    svg.appendChild(svgEl("rect", { x:box.left - 4, y:box.top - 4, width:box.w + 8, height:box.h + 8, rx:10, fill:"none", "stroke-width":3.5 },
+      "stroke:" + color));
+    // Repaint the key's letter on top so a lit finger never hides it.
+    if (box.label && box.label.length <= 2){
+      var t = svgEl("text", { x:box.x, y:box.y, "text-anchor":"middle", "dominant-baseline":"central", fill:"#fff",
+        "font-family":"'Courier Prime',monospace", "font-weight":"700", "font-size":Math.max(13, box.h * 0.4) });
+      t.textContent = box.label;
+      svg.appendChild(t);
+    }
+  }
+
+  function drawHands(finger, targetBox, shiftBox, shiftFinger){
+    var svg = el.handsSvg;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    if (!handsVisible) return;
+    if (!handGeom) handGeom = measureHands();
+    var g = handGeom;
+    if (!g) return;
+    svg.setAttribute("viewBox", "0 0 " + g.W + " " + g.H);
+    // Outline layer, then skin layer, inside one translucent group so the
+    // overlapping fingers and palm blend into one smooth hand shape.
+    var skin = svgEl("g", { opacity:"0.4" });
+    g.palms.forEach(function(d){ skin.appendChild(svgEl("path", { d:d, fill:"#E9C6A2", stroke:"#7A5236", "stroke-width":5, "stroke-linejoin":"round" })); });
+    g.fingers.forEach(function(s){ skin.appendChild(svgEl("line", { x1:s.x1, y1:s.y1, x2:s.x2, y2:s.y2, stroke:"#7A5236", "stroke-width":s.w + 5, "stroke-linecap":"round" })); });
+    g.palms.forEach(function(d){ skin.appendChild(svgEl("path", { d:d, fill:"#E9C6A2" })); });
+    g.fingers.forEach(function(s){
+      skin.appendChild(svgEl("line", { x1:s.x1, y1:s.y1, x2:s.x2, y2:s.y2, stroke:"#E9C6A2", "stroke-width":s.w, "stroke-linecap":"round" }));
+    });
+    g.fingers.forEach(function(s){
+      if (s.f === "th") return;
+      skin.appendChild(svgEl("ellipse", { cx:s.x1, cy:s.y1 - s.w * 0.08, rx:s.w * 0.27, ry:s.w * 0.33, fill:"#FBEBDD" }));
+    });
+    svg.appendChild(skin);
+
+    function light(f){
+      var color = "var(" + FINGER_VAR[f] + ")";
+      g.fingers.forEach(function(s){
+        if (s.f !== f) return;
+        svg.appendChild(svgEl("line", { x1:s.x1, y1:s.y1, x2:s.x2, y2:s.y2, "stroke-width":s.w, "stroke-linecap":"round", opacity:"0.62" }, "stroke:" + color));
+      });
+      return color;
+    }
+    if (finger){
+      var color = light(finger);
+      if (finger !== "th" && targetBox){
+        // Dotted "reach" path from the resting fingertip to the key's edge.
+        var tip = g.fingers.filter(function(s){ return s.f === finger; })[0];
+        var dist = tip ? Math.hypot(tip.x1 - targetBox.x, tip.y1 - targetBox.y) : 0;
+        if (dist > targetBox.w * 0.6){
+          var stop = (dist - targetBox.h * 0.6) / dist;
+          svg.appendChild(svgEl("line", { x1:tip.x1, y1:tip.y1, x2:tip.x1 + (targetBox.x - tip.x1) * stop, y2:tip.y1 + (targetBox.y - tip.y1) * stop,
+            "stroke-width":4, "stroke-linecap":"round", "stroke-dasharray":"1 8" }, "stroke:" + color));
+        }
+      }
+      ringAround(svg, targetBox, color);
+    }
+    if (shiftFinger) ringAround(svg, shiftBox, light(shiftFinger));
+  }
+
+  function setFingerCue(ch, f, shiftFinger){
+    if (ch === undefined || !f){ el.fingerCue.innerHTML = ""; return; }
+    el.fingerCue.style.setProperty("--cue", "var(" + FINGER_VAR[f] + ")");
+    var label = ch === " " ? "Space" : ch.toUpperCase();
+    var who = f === "th" ? "either thumb" : "your " + FINGER_NAME[f];
+    var html = '<span class="dot"></span><span>Use <span class="cue-finger">' + who + '</span> for</span> <kbd>' +
+      label.replace(/&/g,"&amp;").replace(/</g,"&lt;") + '</kbd>';
+    if (shiftFinger) html += '<span class="cue-shift">while your ' + FINGER_NAME[shiftFinger] + ' holds Shift</span>';
+    el.fingerCue.innerHTML = html;
+  }
+
+  function clearKeyHighlights(){
+    el.virtualKeyboard.querySelectorAll(".key.active").forEach(function(k){ k.classList.remove("active","shiftkey"); });
+  }
+  function highlightNextKey(ch){
+    lastCueChar = ch;
+    clearKeyHighlights();
+    if (ch === undefined){ drawHands(null); setFingerCue(); return; }
+    var needsShift = false;
+    var base = ch;
+    if (ch >= "A" && ch <= "Z"){ base = ch.toLowerCase(); needsShift = true; }
+    else if (SHIFT_MAP[ch]){ base = SHIFT_MAP[ch]; needsShift = true; }
+    var keyEl = keyElFor(base);
+    if (keyEl) keyEl.classList.add("active");
+    var f = FINGER[base];
+    var shiftEl = null, shiftFinger = null;
+    if (needsShift){
+      var shiftId = (f && f.charAt(0) === "l") ? "shiftR" : "shiftL";
+      shiftEl = el.virtualKeyboard.querySelector('.key[data-id="' + shiftId + '"]');
+      if (shiftEl){
+        shiftFinger = shiftId === "shiftL" ? "lp" : "rp";
+        shiftEl.style.setProperty("--finger-color", "var(" + FINGER_VAR[shiftFinger] + ")");
+        shiftEl.classList.add("active","shiftkey");
+      }
+    }
+    drawHands(f, keyBox(keyEl), keyBox(shiftEl), shiftFinger);
+    setFingerCue(ch, f, shiftFinger);
+  }
+  function relayoutHands(){
+    handGeom = null;
+    if (!el["screen-typing"].hidden) highlightNextKey(lastCueChar);
+  }
+  window.addEventListener("resize", relayoutHands);
+  if (window.ResizeObserver) new ResizeObserver(relayoutHands).observe(el.virtualKeyboard);
+
   function updateHandsToggle(){
     el.handsOverlay.classList.toggle("hands-hidden", !handsVisible);
+    el.kbWrap.classList.toggle("with-hands", handsVisible);
     el.handsToggleBtn.textContent = handsVisible ? "🖐️ Hide Hands" : "🖐️ Show Hands";
   }
   el.handsToggleBtn.addEventListener("click", function(){
     handsVisible = !handsVisible;
     try { localStorage.setItem(HANDS_KEY, handsVisible ? "1" : "0"); } catch(e){}
     updateHandsToggle();
+    relayoutHands();
   });
   updateHandsToggle();
+
+  // =====================================================================
+  // WARM-UP — like typing.com: big tiles, one key at a time, reaching out
+  // from the home row and back, before the real copying begins.
+  // =====================================================================
+  var warm = null;
+  var warmedUp = {};
+  var HOME_PAIRS = [["f","j"],["d","k"],["s","l"],["a",";"]];
+  function homeUnit(p){ return { tiles:[p[0],p[0],p[1],p[1]], label:p[0].toUpperCase() + " and " + p[1].toUpperCase() }; }
+  function reachUnit(k){
+    var h = HOME_KEY[FINGER[k]];
+    if (!h || h === k) return null;
+    return { tiles:[h,k,h,k], label:h.toUpperCase() + " → " + k.toUpperCase() };
+  }
+  function topReachLetters(text, n){
+    var counts = {};
+    text.toLowerCase().replace(/[^a-z]/g, "").split("").forEach(function(c){
+      if ("asdfjkl".indexOf(c) === -1) counts[c] = (counts[c] || 0) + 1;
+    });
+    return Object.keys(counts).sort(function(a, b){ return counts[b] - counts[a]; }).slice(0, n);
+  }
+  function buildWarmupRounds(lesson){
+    var units = [];
+    if (lesson.type === "chars"){
+      HOME_PAIRS.forEach(function(p){ if (lesson.keys.indexOf(p[0]) >= 0 || lesson.keys.indexOf(p[1]) >= 0) units.push(homeUnit(p)); });
+      lesson.keys.forEach(function(k){ var u = reachUnit(k); if (u) units.push(u); });
+    } else {
+      var text = lesson.type === "words" ? lesson.words.join(" ")
+        : lesson.type === "passage" ? lesson.text
+        : (lesson.sentences || []).map(function(x){ return x.text; }).join(" ");
+      units.push(homeUnit(HOME_PAIRS[0]), homeUnit(HOME_PAIRS[1]));
+      topReachLetters(text, 3).forEach(function(k){ var u = reachUnit(k); if (u) units.push(u); });
+    }
+    var rounds = [];
+    if (units.length <= 5){
+      units.forEach(function(u){ rounds.push({ tiles:u.tiles.concat(u.tiles), label:u.label }); });
+    } else {
+      for (var i = 0; i < units.length; i += 2){
+        var a = units[i], b = units[i + 1];
+        rounds.push(b ? { tiles:a.tiles.concat(b.tiles), label:a.label + "  ·  " + b.label } : { tiles:a.tiles.concat(a.tiles), label:a.label });
+      }
+    }
+    return rounds.slice(0, 6);
+  }
+  function renderWarmRound(){
+    var round = warm.rounds[warm.r];
+    el.warmRoundLabel.textContent = "Round " + (warm.r + 1) + " of " + warm.rounds.length + "  ·  " + round.label;
+    el.warmDots.innerHTML = warm.rounds.map(function(_, i){
+      return '<i class="' + (i < warm.r ? "done" : i === warm.r ? "now" : "") + '"></i>';
+    }).join("");
+    el.warmTiles.innerHTML = "";
+    round.tiles.forEach(function(k, i){
+      var t = document.createElement("div");
+      t.className = "warm-tile" + (i === warm.i ? " now" : "");
+      t.textContent = k;
+      t.style.setProperty("--tile", "var(" + FINGER_VAR[FINGER[k]] + ")");
+      el.warmTiles.appendChild(t);
+    });
+    highlightNextKey(round.tiles[warm.i]);
+  }
+  function startWarmup(){
+    var def = currentLesson.def;
+    var rounds = buildWarmupRounds(def);
+    if (!rounds.length){ endWarmup(false); return; }
+    warm = { rounds:rounds, r:0, i:0, busy:false };
+    el["screen-typing"].classList.add("warming");
+    el.warmupPanel.hidden = false;
+    el.warmSkipBtn.hidden = !warmedUp[def.id];
+    el.warmOverlay.hidden = false;
+    renderWarmRound();
+    el.warmInput.focus();
+    if (document.activeElement === el.warmInput) el.warmOverlay.hidden = true;
+  }
+  function endWarmup(completed){
+    if (completed){ warmedUp[currentLesson.def.id] = true; playLevelUp(); }
+    warm = null;
+    el["screen-typing"].classList.remove("warming");
+    el.warmupPanel.hidden = true;
+    highlightNextKey(currentText[0]);
+    if (completed) el.typeOverlay.textContent = "Warmed up! Touch here, then start copying the words below.";
+    el.typeInput.focus();
+    if (document.activeElement === el.typeInput) el.typeOverlay.hidden = true;
+  }
+  el.warmupPanel.addEventListener("click", function(e){ if (e.target !== el.warmSkipBtn) el.warmInput.focus(); });
+  el.warmInput.addEventListener("focus", function(){ el.warmOverlay.hidden = true; });
+  el.warmInput.addEventListener("blur", function(){ if (warm) el.warmOverlay.hidden = false; });
+  el.warmSkipBtn.addEventListener("click", function(){ if (warm) endWarmup(false); });
+  el.warmInput.addEventListener("keydown", function(e){
+    if (!warm || e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    recordPracticeKey();
+    if (warm.busy) return;
+    var round = warm.rounds[warm.r];
+    var tile = el.warmTiles.children[warm.i];
+    if (e.key.toLowerCase() !== round.tiles[warm.i]){
+      tile.classList.remove("miss"); void tile.offsetWidth; tile.classList.add("miss");
+      if (soundEnabled) tone(180, 0, 0.12, "triangle", 0.08);
+      return;
+    }
+    tile.classList.remove("now","miss"); tile.classList.add("done");
+    warm.i++;
+    if (warm.i < round.tiles.length){
+      el.warmTiles.children[warm.i].classList.add("now");
+      highlightNextKey(round.tiles[warm.i]);
+      return;
+    }
+    warm.r++; warm.i = 0;
+    if (warm.r >= warm.rounds.length){ endWarmup(true); return; }
+    if (soundEnabled) tone(880, 0, 0.18, "sine", 0.1);
+    warm.busy = true;
+    setTimeout(function(){ if (!warm) return; warm.busy = false; renderWarmRound(); }, 380);
+  });
 
   // =====================================================================
   // TYPING STAGE
@@ -1190,7 +1965,8 @@
     updateStats(0, 100, 0);
     if (timerInterval) clearInterval(timerInterval);
     showScreen("screen-typing");
-    highlightNextKey(currentText[0]);
+    handGeom = null;
+    startWarmup();
   }
 
   function renderTypeText(){
@@ -1241,6 +2017,7 @@
   el.typeInput.addEventListener("keydown", function(e){
     if (finished) { e.preventDefault(); return; }
     if (e.key.length === 1 || e.key === "Backspace"){
+      recordPracticeKey();
       if (e.key !== "Backspace") keystrokes++;
       if (e.key.length === 1){
         var idx = el.typeInput.value.length;
@@ -1262,7 +2039,7 @@
   });
 
   function rankOf(profiles, id){
-    var rows = profiles.map(function(p){ return { id: p._id, stars: computeBoardStats(p).stars }; });
+    var rows = profiles.map(function(p){ return { id: p._id || p.id, stars: computeBoardStats(p).stars }; });
     rows.sort(function(a,b){ return b.stars - a.stars; });
     for (var i = 0; i < rows.length; i++){ if (rows[i].id === id) return i + 1; }
     return null;
@@ -1282,26 +2059,28 @@
     else if (acc >= 92 && wpm >= def.targetWpm * 0.6) stars = 2;
     else if (acc >= 80) stars = 1;
 
+    var prevEntry = currentProfile.progress[def.id] || { stars:0, bestWpm:0, bestAccuracy:0 };
+
     var rankBefore = null;
     try {
-      var profilesBefore = await DataLayer.listProfiles();
-      rankBefore = rankOf(profilesBefore, currentProfile._id);
+      var boardBefore = await DataLayer.kid.leaderboard(currentProfile.token);
+      rankBefore = rankOf(boardBefore, currentProfile._id);
     } catch(e){}
 
-    var outcome = await DataLayer.recordResult(currentProfile._id, def.id, { stars: stars, wpm: wpm, acc: acc, lessonTitle: def.title, refs: currentRefs });
-    currentProfile.progress[def.id] = outcome.merged;
+    var merged = await DataLayer.kid.recordResult(currentProfile.token, def.id, { stars: stars, wpm: wpm, acc: acc, lessonTitle: def.title, refs: currentRefs });
+    currentProfile.progress[def.id] = merged;
     updatePlayerBadge();
 
-    var hadPriorAttempt = outcome.prev.bestWpm > 0 || outcome.prev.stars > 0;
-    var isPersonalBest = hadPriorAttempt && wpm > outcome.prev.bestWpm;
+    var hadPriorAttempt = prevEntry.bestWpm > 0 || prevEntry.stars > 0;
+    var isPersonalBest = hadPriorAttempt && wpm > prevEntry.bestWpm;
 
     if (stars === 3) threeStarStreak++; else threeStarStreak = 0;
 
     var justTookFirst = false;
     if (rankBefore !== null && rankBefore !== 1){
       try {
-        var profilesAfter = await DataLayer.listProfiles();
-        var rankAfter = rankOf(profilesAfter, currentProfile._id);
+        var boardAfter = await DataLayer.kid.leaderboard(currentProfile.token);
+        var rankAfter = rankOf(boardAfter, currentProfile._id);
         justTookFirst = rankAfter === 1;
       } catch(e){}
     }
@@ -1317,6 +2096,11 @@
     el.resWpm.textContent = wpm;
     el.resAcc.textContent = acc + "%";
     el.resTime.textContent = formatTime(elapsedSec);
+    ensurePracticeLoaded();
+    syncPractice();
+    el.resToday.textContent = practiceMinutes() + "/" + DAILY_GOAL_MIN;
+    var goalJustMet = practice.goalJustMet;
+    practice.goalJustMet = false;
     if (currentRefs.length){
       el.resultsRefs.hidden = false;
       el.resultsRefs.textContent = "You just copied: " + currentRefs.join(" · ");
@@ -1328,6 +2112,7 @@
     if (extras.isPersonalBest) badges.push({ cls:"best", text:"🎉 New personal best — " + wpm + " WPM!" });
     if (extras.streak >= 3) badges.push({ cls:"streak", text:"🔥 " + extras.streak + " lessons in a row with 3 stars!" });
     if (extras.justTookFirst) badges.push({ cls:"rank", text:"👑 You just took the #1 spot on the leaderboard!" });
+    if (goalJustMet) badges.unshift({ cls:"goal", text:"🎯 You reached your " + DAILY_GOAL_MIN + "-minute practice goal for today!" });
     el.badgeRow.innerHTML = "";
     badges.forEach(function(b, i){
       var d = document.createElement("div");
@@ -1357,7 +2142,7 @@
     var afterStars = reduceMotion ? 0 : stars * 550 + 400;
     setTimeout(function(){
       if (extras.isPersonalBest || extras.justTookFirst) playLevelUp();
-      if (stars === 3){
+      if (stars === 3 || goalJustMet){
         resultsCard.classList.add("celebrate");
         playFanfare();
         burstConfetti();
@@ -1365,7 +2150,7 @@
     }, afterStars);
   }
 
-  el.quitLessonBtn.addEventListener("click", async function(){ clearInterval(timerInterval); await renderLessonMap(); showScreen("screen-map"); });
+  el.quitLessonBtn.addEventListener("click", async function(){ clearInterval(timerInterval); warm = null; syncPractice(); await renderLessonMap(); showScreen("screen-map"); });
   el.finishLessonBtn.addEventListener("click", function(){
     if (finished || el.typeInput.value.length === 0) return;
     finishLesson();
@@ -1394,7 +2179,7 @@
 
   async function renderLeaderboard(){
     el.boardRows.innerHTML = '<p style="color:var(--muted);">Loading…</p>';
-    var profiles = await DataLayer.listProfiles();
+    var profiles = await DataLayer.kid.leaderboard(currentProfile.token);
     var rows = profiles.map(function(p){ return Object.assign({ profile: p }, computeBoardStats(p)); });
     var sortKey = boardMetric === "stars" ? "stars" : boardMetric === "wpm" ? "bestWpm" : "passed";
     rows.sort(function(a,b){ return b[sortKey] - a[sortKey]; });
@@ -1447,72 +2232,51 @@
   }
   renderAvatarPick();
 
-  el.parentPortalBtn.addEventListener("click", async function(){
-    var cfg = await DataLayer.getAdminConfig();
+  function openParentPortalFlow(){
     el.parentGateError.textContent = "";
     el.parentGateInput.value = "";
-    el.parentGateConfirm.value = "";
-    if (!cfg || !cfg.pin){
-      el.parentGateTitle.textContent = "Set up your parent PIN";
-      el.parentGateHint.textContent = "This is the first time — choose a PIN (4+ digits) you'll use to open the Parent Portal.";
-      el.parentGateConfirm.hidden = false;
-      el.parentGateBackdrop.dataset.mode = "bootstrap";
-    } else {
-      el.parentGateTitle.textContent = "Parent PIN";
-      el.parentGateHint.textContent = "Enter your parent PIN to continue.";
-      el.parentGateConfirm.hidden = true;
-      el.parentGateBackdrop.dataset.mode = "login";
-    }
     el.parentGateBackdrop.hidden = false;
     el.parentGateInput.focus();
-  });
+  }
+  el.parentPortalBtn.addEventListener("click", openParentPortalFlow);
   el.parentGateCancel.addEventListener("click", function(){ el.parentGateBackdrop.hidden = true; });
 
   async function submitParentGate(){
-    var mode = el.parentGateBackdrop.dataset.mode;
     var pin = el.parentGateInput.value.trim();
-    if (mode === "bootstrap"){
-      var confirmPin = el.parentGateConfirm.value.trim();
-      if (pin.length < 4){ el.parentGateError.textContent = "Use at least 4 digits."; return; }
-      if (pin !== confirmPin){ el.parentGateError.textContent = "PINs don't match."; return; }
-      await DataLayer.setAdminPin(pin);
-      isParentAuthed = true;
-      el.parentGateBackdrop.hidden = true;
-      openAdminPortal();
-    } else {
-      var cfg = await DataLayer.getAdminConfig();
-      if (!cfg || pin !== String(cfg.pin)){
-        el.parentGateError.textContent = "That's not the right PIN.";
-        return;
-      }
-      isParentAuthed = true;
-      el.parentGateBackdrop.hidden = true;
-      openAdminPortal();
+    if (!currentFamily || pin !== String(currentFamily.admin_pin)){
+      el.parentGateError.textContent = "That's not the right PIN.";
+      return;
     }
+    el.parentGateBackdrop.hidden = true;
+    openAdminPortal();
   }
   el.parentGateSubmit.addEventListener("click", submitParentGate);
-  el.parentGateInput.addEventListener("keydown", function(e){ if (e.key === "Enter" && el.parentGateConfirm.hidden) submitParentGate(); });
+  el.parentGateInput.addEventListener("keydown", function(e){ if (e.key === "Enter") submitParentGate(); });
 
   function openAdminPortal(){
+    el.ownerTabBtn.hidden = !(currentFamily && currentFamily.is_owner);
+    el.portalSealLetter.textContent = ((currentFamily && currentFamily.family_name) || "?").trim().charAt(0).toUpperCase() || "?";
     showScreen("screen-admin");
     renderKidsList();
   }
-  el.closeAdminBtn.addEventListener("click", function(){ showScreen(lastScreen); if (lastScreen === "screen-kid-login") renderProfileGrid(); });
+  el.closeAdminBtn.addEventListener("click", function(){ showScreen("screen-landing"); });
+  el.parentSignOutBtn.addEventListener("click", function(){ el.switchUserBtn.click(); });
 
   document.querySelectorAll('.admin-tabs .board-tab').forEach(function(tab){
     tab.addEventListener("click", function(){
       document.querySelectorAll('.admin-tabs .board-tab').forEach(function(t){ t.classList.remove("active"); });
       tab.classList.add("active");
-      ["adminKidsPanel","adminProgressPanel","adminSettingsPanel"].forEach(function(p){ document.getElementById(p).hidden = true; });
+      ["adminKidsPanel","adminProgressPanel","adminSettingsPanel","adminOwnerPanel"].forEach(function(p){ document.getElementById(p).hidden = true; });
       if (tab.dataset.tab === "kids"){ document.getElementById("adminKidsPanel").hidden = false; renderKidsList(); }
       if (tab.dataset.tab === "progress"){ document.getElementById("adminProgressPanel").hidden = false; renderAdminProgress(); }
       if (tab.dataset.tab === "settings"){ document.getElementById("adminSettingsPanel").hidden = false; }
+      if (tab.dataset.tab === "owner"){ document.getElementById("adminOwnerPanel").hidden = false; renderInviteCodes(); }
     });
   });
 
   async function renderKidsList(){
     el.kidsList.innerHTML = '<p style="color:var(--muted);">Loading…</p>';
-    var profiles = await DataLayer.listProfiles();
+    var profiles = await DataLayer.parent.listKids(currentFamily.id);
     el.kidsList.innerHTML = "";
     if (!profiles.length){
       el.kidsList.innerHTML = '<p style="color:var(--muted);">No scribes yet — add one below.</p>';
@@ -1522,24 +2286,24 @@
       row.className = "keycap kid-row";
       row.innerHTML =
         '<span class="avatar">' + p.avatar + '</span>' +
-        '<div class="info"><div class="kname"></div><div class="kmeta">PIN: ' + p.pin + ' · ' + totalStars(p) + ' ★</div></div>' +
+        '<div class="info"><div class="kname"></div><div class="kmeta">@' + p.username + ' · ' + totalStars(p) + ' ★</div></div>' +
         '<div class="actions">' +
-          '<button class="btn-secondary" data-act="pin">Change PIN</button>' +
+          '<button class="btn-secondary" data-act="pw">Reset Password</button>' +
           '<button class="btn-danger" data-act="delete">Delete</button>' +
         '</div>';
       row.querySelector(".kname").textContent = p.name;
-      row.querySelector('[data-act="pin"]').addEventListener("click", async function(){
-        var newPin = prompt("New 4-digit PIN for " + p.name + ":", p.pin);
-        if (newPin && /^[0-9]{4,8}$/.test(newPin.trim())){
-          await DataLayer.updateKidPin(p._id, newPin.trim());
-          renderKidsList();
-        } else if (newPin !== null){
-          alert("PIN must be 4-8 digits.");
+      row.querySelector('[data-act="pw"]').addEventListener("click", async function(){
+        var newPw = prompt("New password for " + p.name + ":");
+        if (newPw && newPw.trim().length >= 4){
+          await DataLayer.parent.setKidPassword(p._id, newPw.trim());
+          alert("Password updated.");
+        } else if (newPw !== null){
+          alert("Password must be at least 4 characters.");
         }
       });
       row.querySelector('[data-act="delete"]').addEventListener("click", async function(){
         if (confirm("Delete " + p.name + "'s profile and all their progress? This cannot be undone.")){
-          await DataLayer.deleteProfile(p._id);
+          await DataLayer.parent.deleteKid(p._id);
           renderKidsList();
         }
       });
@@ -1549,17 +2313,19 @@
 
   el.addKidBtn.addEventListener("click", async function(){
     var name = (el.newKidName.value || "").trim();
-    var pin = (el.newKidPin.value || "").trim();
+    var username = (el.newKidUsername.value || "").trim().toLowerCase();
+    var password = (el.newKidPassword.value || "").trim();
     el.addKidError.textContent = "";
     if (!name){ el.addKidError.textContent = "Enter a name."; return; }
-    if (!/^[0-9]{4}$/.test(pin)){ el.addKidError.textContent = "PIN must be exactly 4 digits."; return; }
+    if (!/^[a-z0-9_.]{3,20}$/.test(username)){ el.addKidError.textContent = "Username: 3-20 characters, letters/numbers/._ only."; return; }
+    if (password.length < 4){ el.addKidError.textContent = "Password must be at least 4 characters."; return; }
     el.addKidBtn.disabled = true;
     try {
-      await DataLayer.createProfile(name, selectedAvatar, pin);
-      el.newKidName.value = ""; el.newKidPin.value = "";
+      await DataLayer.parent.createKid(username, password, name, selectedAvatar);
+      el.newKidName.value = ""; el.newKidUsername.value = ""; el.newKidPassword.value = "";
       renderKidsList();
     } catch(e){
-      el.addKidError.textContent = "Something went wrong — try again.";
+      el.addKidError.textContent = (e && e.code === "23505") ? "That username is already taken — try another." : "Something went wrong — try again.";
     } finally {
       el.addKidBtn.disabled = false;
     }
@@ -1567,11 +2333,27 @@
 
   async function renderAdminProgress(){
     el.dashGrid.innerHTML = '<p style="color:var(--muted);">Loading…</p>';
-    var profiles = await DataLayer.listProfiles();
+    var profiles = await DataLayer.parent.listKids(currentFamily.id);
     el.dashGrid.innerHTML = "";
     if (!profiles.length){
       el.dashGrid.innerHTML = '<p style="color:var(--muted);">No scribes yet.</p>';
       return;
+    }
+    // Today's minutes plus a 7-day bar chart; gold bars met the daily goal.
+    function practiceSummaryHtml(byDay){
+      var goalSec = DAILY_GOAL_MIN * 60, bars = "", d = new Date();
+      d.setDate(d.getDate() - 6);
+      for (var i = 0; i < 7; i++){
+        var key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        var sec = byDay[key] || 0, mins = Math.floor(sec / 60);
+        bars += '<span class="week-bar" title="' + d.toLocaleDateString(undefined, { weekday:"long", month:"short", day:"numeric" }) + ': ' + mins + ' min">' +
+          '<span class="col"><i class="' + (sec >= goalSec ? "met" : "") + '" style="height:' + Math.round(Math.min(1, sec / goalSec) * 100) + '%"></i></span>' +
+          d.toLocaleDateString(undefined, { weekday:"narrow" }) + '</span>';
+        d.setDate(d.getDate() + 1);
+      }
+      var todayMin = Math.floor((byDay[todayKey()] || 0) / 60);
+      return '<div class="dash-practice"><div class="dash-today' + (todayMin >= DAILY_GOAL_MIN ? " met" : "") + '"><b>' + todayMin + ' / ' + DAILY_GOAL_MIN + ' min</b>practiced today' +
+        (todayMin >= DAILY_GOAL_MIN ? " 🎯" : "") + '</div><div class="week-bars">' + bars + '</div></div>';
     }
     profiles.forEach(function(p){
       var stats = computeBoardStats(p);
@@ -1584,6 +2366,7 @@
           '<div class="dash-name"></div>' +
           '<div class="dash-meta">' + stats.passed + '/' + LESSONS.length + ' lessons · ' + stats.stars + '/' + (LESSONS.length*3) + ' ★ · best ' + stats.bestWpm + ' WPM</div>' +
         '</div></div>' +
+        practiceSummaryHtml(p.practice || {}) +
         '<div class="dash-pips"></div>' +
         '<div class="dash-updated">Last practiced ' + updatedStr + '</div>';
       card.querySelector(".dash-name").textContent = p.name;
@@ -1603,17 +2386,75 @@
     var pin = (el.newParentPin.value || "").trim();
     el.parentPinError.textContent = "";
     if (pin.length < 4){ el.parentPinError.textContent = "Use at least 4 digits."; return; }
-    await DataLayer.setAdminPin(pin);
+    await DataLayer.parent.setAdminPin(currentFamily.id, pin);
+    currentFamily.admin_pin = pin;
     el.newParentPin.value = "";
     el.parentPinError.textContent = "Updated!";
     el.parentPinError.style.color = "var(--good)";
   });
 
+  // ---- owner console ----
+  async function renderInviteCodes(){
+    el.inviteList.innerHTML = '<p style="color:var(--muted);">Loading…</p>';
+    try {
+      var codes = await DataLayer.parent.listInviteCodes();
+      el.inviteList.innerHTML = "";
+      if (!codes.length){
+        el.inviteList.innerHTML = '<p style="color:var(--muted);">No codes yet — generate one above.</p>';
+        return;
+      }
+      codes.forEach(function(c){
+        var row = document.createElement("div");
+        row.className = "keycap kid-row";
+        var status = c.used_by ? "Used" : "Unused";
+        row.innerHTML =
+          '<div class="info"><div class="kname mono">' + c.code + '</div>' +
+          '<div class="kmeta">' + status + (c.note ? " · " + c.note : "") + '</div></div>';
+        el.inviteList.appendChild(row);
+      });
+    } catch(e){
+      el.inviteList.innerHTML = '<p style="color:var(--muted);">Couldn\'t load invite codes.</p>';
+    }
+  }
+  el.generateInviteBtn.addEventListener("click", async function(){
+    el.inviteError.textContent = "";
+    el.generateInviteBtn.disabled = true;
+    try {
+      var note = (el.inviteNote.value || "").trim();
+      await DataLayer.parent.generateInviteCode(note || null);
+      el.inviteNote.value = "";
+      renderInviteCodes();
+    } catch(e){
+      el.inviteError.textContent = "Couldn't generate a code — try again.";
+    } finally {
+      el.generateInviteBtn.disabled = false;
+    }
+  });
+
   // =====================================================================
   // BOOT
   // =====================================================================
-  renderProfileGrid();
-  showScreen("screen-kid-login");
+  (async function boot(){
+    var kidToken = null;
+    try { kidToken = localStorage.getItem(KID_TOKEN_KEY); } catch(e){}
+    if (kidToken){
+      try {
+        var kidData = await DataLayer.kid.resume(kidToken);
+        if (kidData){ await enterKidSession(kidData); return; }
+        try { localStorage.removeItem(KID_TOKEN_KEY); } catch(e){}
+      } catch(e){}
+    }
+    try {
+      var session = await DataLayer.parent.getSession();
+      if (session && session.user){
+        var family = await DataLayer.parent.getFamily(session.user.id);
+        if (family){ currentFamily = family; updateParentBadge(); }
+      }
+    } catch(e){}
+    bootDone = true;
+    if (pendingRecovery) openPasswordRecovery();
+    else showScreen("screen-landing");
+  })();
 })();
 </script>
 </body>
