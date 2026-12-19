@@ -244,6 +244,8 @@
   .warm-dots i.now{ background:var(--accent); border-color:var(--accent); }
   .warm-tiles{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
   .warm-tile{ width:clamp(40px,8vw,64px); height:clamp(52px,10vw,76px); border-radius:10px; border:2px solid var(--border); background:var(--paper); display:flex; align-items:center; justify-content:center; font-family:'Courier Prime',monospace; font-weight:700; font-size:clamp(22px,4.4vw,36px); color:var(--ink); transition:background .12s ease, border-color .12s ease, color .12s ease, transform .12s ease; }
+  .warm-tile.shifted{ position:relative; }
+  .warm-tile.shifted::after{ content:"⇧"; position:absolute; top:3px; right:5px; font-size:13px; line-height:1; opacity:.75; }
   .warm-tile.now{ background:var(--tile,var(--accent)); border-color:var(--tile,var(--accent)); color:#fff; transform:translateY(-4px); box-shadow:0 6px 14px rgba(0,0,0,.22); }
   .warm-tile.done{ background:color-mix(in srgb, var(--good) 16%, var(--surface)); border-color:var(--good); color:var(--good); }
   .warm-tile.miss{ animation:tileShake .3s ease; background:color-mix(in srgb, var(--bad) 22%, var(--surface)); border-color:var(--bad); color:var(--bad); }
@@ -751,7 +753,7 @@
     var pool = shuffle(sentences).slice(0, n);
     return {
       text: pool.map(function(s){ return s.text; }).join(" "),
-      refs: pool.map(function(s){ return s.ref; })
+      refs: pool.map(function(s){ return s.ref; }).filter(Boolean)
     };
   }
 
@@ -775,6 +777,31 @@
       words:["grace","mercy","kingdom","wisdom","blessed","angel","heaven","praise","psalm","prophet","disciple","miracle","covenant","salvation","manger","forgiveness","kindness","gentle","joyful","thankful","courage","wilderness","moses","noah","david","daniel","jonah","ruth","mary","joseph","nazareth","egypt","jordan","bethlehem"] },
     { id:"l8", title:"Number Row", type:"chars", keys:["1","2","3","4","5","6","7","8","9","0"], len:70, targetWpm:9,
       note:"Now practice the number row along the top of the keyboard." },
+    { id:"l63", title:"Capital Letters: Left Shift", type:"words", len:85, targetWpm:10,
+      note:"Capitals need the Shift key on the OPPOSITE side of the letter. For letters on the right side (J, M, N, P, H…), hold the LEFT Shift with your left pinky, tap the letter, then let go.",
+      warmShift:["j","l","m","p"],
+      words:["Jesus","John","Joseph","Jonah","Joshua","Jordan","Jericho","Judah","Isaac","Israel","Isaiah","Lord","Luke","Levi","Leah","Lot","Moses","Mary","Martha","Micah","Noah","Nathan","Nineveh","Peter","Paul","Philip","Hannah","Hosea","King","Holy"] },
+    { id:"l64", title:"Capital Letters: Right Shift", type:"words", len:85, targetWpm:10,
+      note:"Now the other side. For letters on the left side (A, D, R, S, G…), hold the RIGHT Shift with your right pinky, tap the letter, then let go.",
+      warmShift:["a","d","s","g"],
+      words:["Abraham","Adam","Andrew","Bethlehem","Bethany","Caleb","Christ","Cana","David","Daniel","Deborah","Eve","Egypt","Elijah","Esther","Ezra","Galilee","Gideon","God","Goliath","Rachel","Rebekah","Ruth","Samuel","Sarah","Saul","Solomon","Thomas","Timothy","Zion"] },
+    { id:"l65", title:"Shift Marks", type:"sentences", n:5, targetWpm:11,
+      note:"Shift makes more than capitals. Hold Shift for ? ! : \" and ( ) too. Same rule: use the Shift on the opposite side from the key.",
+      warmShift:["?","!",":","\""],
+      sentences:[
+        { text:"Who built the ark? Noah did!" },
+        { text:"Where was Jesus born? In Bethlehem!" },
+        { text:"Who faced Goliath? Young David!" },
+        { text:"Who was swallowed by a great fish? Jonah!" },
+        { text:"Who led Israel out of Egypt? Moses!" },
+        { text:"How many disciples did Jesus call? Twelve!" },
+        { text:"What did God make first? Light!" },
+        { text:"Mom asked, \"Did you read your Bible today?\"" },
+        { text:"Dad called, \"Time for family prayer!\"" },
+        { text:"My favorite verse: John 3:16!" },
+        { text:"Tonight's reading: Psalm 23 (all six verses)." },
+        { text:"We sang it twice: \"Jesus Loves Me!\"" }
+      ] },
     { id:"l9", title:"In the Beginning", type:"passage", targetWpm:15, ref:"Genesis 1:1-5",
       note:"The very first words of the Bible — the beginning of everything.",
       text:"In the beginning, God created the heavens and the earth. The earth was without form and void, and darkness was over the face of the deep. And the Spirit of God was hovering over the face of the waters. And God said, \"Let there be light,\" and there was light. And God saw that the light was good. And God separated the light from the darkness. God called the light Day, and the darkness he called Night. And there was evening and there was morning, the first day." },
@@ -2094,9 +2121,22 @@
     });
     return Object.keys(counts).sort(function(a, b){ return counts[b] - counts[a]; }).slice(0, n);
   }
+  // Shift warm-up: the plain key, then the same key with Shift, back and forth.
+  var SHIFT_OF = {}; Object.keys(SHIFT_MAP).forEach(function(s){ SHIFT_OF[SHIFT_MAP[s]] = s; });
+  function shiftUnit(ch){
+    var base, shifted;
+    if (/^[a-z]$/.test(ch)){ base = ch; shifted = ch.toUpperCase(); }
+    else { shifted = ch; base = SHIFT_MAP[ch] || SHIFT_OF[ch]; if (SHIFT_OF[ch]){ base = ch; shifted = SHIFT_OF[ch]; } }
+    if (!base || !shifted) return null;
+    return { tiles:[base, shifted, base, shifted], label:base.toUpperCase() + " → Shift + " + shifted };
+  }
+  function needsShiftKey(ch){ return (ch >= "A" && ch <= "Z") || !!SHIFT_MAP[ch]; }
   function buildWarmupRounds(lesson){
     var units = [];
-    if (lesson.type === "chars"){
+    if (lesson.warmShift){
+      units.push(homeUnit(HOME_PAIRS[0]));
+      lesson.warmShift.forEach(function(ch){ var u = shiftUnit(ch); if (u) units.push(u); });
+    } else if (lesson.type === "chars"){
       HOME_PAIRS.forEach(function(p){ if (lesson.keys.indexOf(p[0]) >= 0 || lesson.keys.indexOf(p[1]) >= 0) units.push(homeUnit(p)); });
       lesson.keys.forEach(function(k){ var u = reachUnit(k); if (u) units.push(u); });
     } else {
@@ -2126,9 +2166,10 @@
     el.warmTiles.innerHTML = "";
     round.tiles.forEach(function(k, i){
       var t = document.createElement("div");
-      t.className = "warm-tile" + (i === warm.i ? " now" : "");
+      t.className = "warm-tile" + (i === warm.i ? " now" : "") + (needsShiftKey(k) ? " shifted" : "");
       t.textContent = k;
-      t.style.setProperty("--tile", "var(" + FINGER_VAR[FINGER[k]] + ")");
+      var tileKey = FINGER[k] ? k : (SHIFT_MAP[k] || k.toLowerCase());
+      t.style.setProperty("--tile", "var(" + FINGER_VAR[FINGER[tileKey]] + ")");
       el.warmTiles.appendChild(t);
     });
     highlightNextKey(round.tiles[warm.i]);
@@ -2136,7 +2177,8 @@
   function startWarmup(){
     var def = currentLesson.def;
     var rounds = buildWarmupRounds(def);
-    if (!rounds.length || warmedThisSession()){ endWarmup(false, true); return; }
+    // Shift lessons always warm up: there the warm-up teaches the new key.
+    if (!rounds.length || (warmedThisSession() && !def.warmShift)){ endWarmup(false, true); return; }
     warm = { rounds:rounds, r:0, i:0, busy:false };
     el["screen-typing"].classList.add("warming");
     el.warmupPanel.hidden = false;
@@ -2171,7 +2213,11 @@
     if (warm.busy) return;
     var round = warm.rounds[warm.r];
     var tile = el.warmTiles.children[warm.i];
-    if (e.key.toLowerCase() !== round.tiles[warm.i]){
+    // Rounds that practice Shift must match exactly (j is not J); other rounds
+    // forgive Caps Lock.
+    var want = round.tiles[warm.i];
+    var strict = round.tiles.some(needsShiftKey);
+    if (strict ? e.key !== want : e.key.toLowerCase() !== want){
       tile.classList.remove("miss"); void tile.offsetWidth; tile.classList.add("miss");
       if (soundEnabled) tone(180, 0, 0.12, "triangle", 0.08);
       return;
