@@ -681,6 +681,8 @@
   // A password-reset email link lands here with "type=recovery" in the URL;
   // note it before the Supabase client reads and clears the address.
   var pendingRecovery = /type=recovery/.test(location.hash);
+  // A used or expired email link comes back with "error_code=..." instead.
+  var emailLinkError = (location.hash.match(/error_code=([^&]+)/) || [])[1] || null;
   var bootDone = false;
   var sb = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
 
@@ -1758,6 +1760,17 @@
     }
   });
   // Step 2: the link signs the parent in for recovery; ask for a new password.
+  // Email links work once and expire. Explain that instead of a blank page.
+  function showEmailLinkError(){
+    try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+    el.parentEmail.value = ""; el.parentPassword.value = "";
+    setParentAuthMode("signin");
+    showScreen("screen-parent-auth");
+    el.parentAuthError.textContent = emailLinkError === "otp_expired"
+      ? "That email link has expired or was already used. Each link works once. Type your email and click \"Forgot your password?\" for a new one, then open only the newest email."
+      : "That email link didn't work. Type your email and click \"Forgot your password?\" to get a new one.";
+    el.parentEmail.focus();
+  }
   function openPasswordRecovery(){
     pendingRecovery = false;
     el.parentPassword.value = ""; el.parentPassword2.value = "";
@@ -2783,6 +2796,7 @@
     } catch(e){}
     bootDone = true;
     if (pendingRecovery) openPasswordRecovery();
+    else if (emailLinkError) showEmailLinkError();
     else showScreen("screen-landing");
   })();
 })();
