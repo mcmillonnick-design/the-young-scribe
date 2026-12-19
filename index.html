@@ -2622,10 +2622,12 @@
     ? location.origin + location.pathname.replace(/[^\/]*$/, "")
     : "https://mcmillonnick-design.github.io/the-young-scribe/";
   function inviteMessage(code){
-    return "Hi! I made a Scripture typing app for my kids and want your family to have it too. " +
-      "Go to " + SITE_URL + " → I'm a Parent → Create a Family. Your one-time invite code is " + code + ". " +
-      "Then add your kids with a 4-digit PIN each, and sign in once on their computer so they can just tap their name. " +
-      "Let me know if you get stuck!";
+    return "Hey!\n" +
+      "I made an app that teaches my kids to type by typing the Scripture and want your family to have it too.\n\n" +
+      "Go to " + SITE_URL + "\n\n" +
+      "Choose I'm a Parent → Create a Family. Your one-time invite code is " + code + ". " +
+      "Then add your kids with a 4-digit PIN each, and sign in once on their computer so they can just tap their name.\n\n" +
+      "Let me know if you have any feedback or get stuck!";
   }
   async function copyText(text){
     try { await navigator.clipboard.writeText(text); return true; }
