@@ -516,3 +516,10 @@ $$;
 
 grant execute on function v2_owner_families() to authenticated;
 grant execute on function v2_cancel_invite_code(text) to authenticated;
+
+-- ---------------------------------------------------------------------
+-- Families may change only their Parent PIN and name, never is_owner
+-- (also shipped alone in supabase-v2-lock-owner.sql)
+-- ---------------------------------------------------------------------
+revoke update on v2_families from anon, authenticated;
+grant update (admin_pin, family_name) on v2_families to authenticated;
