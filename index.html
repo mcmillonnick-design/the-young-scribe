@@ -295,6 +295,14 @@
   .kid-row .kmeta{ font-size:12px; color:var(--muted); font-family:'Courier Prime',monospace; }
   .kid-row .actions{ display:flex; gap:8px; flex-wrap:wrap; }
   .add-kid-form{ padding:18px; display:flex; flex-direction:column; gap:12px; max-width:420px; }
+  .owner-heading{ margin:8px 0 -4px; font-size:20px; }
+  .owner-list{ display:flex; flex-direction:column; gap:8px; }
+  .owner-totals{ display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; }
+  .owner-total{ padding:14px 16px; }
+  .owner-total .num{ font-family:"Cormorant Garamond",serif; font-weight:700; font-size:28px; line-height:1.1; }
+  .owner-total .lbl{ font-size:12px; color:var(--muted); }
+  .kid-row .kname.mono{ font-family:"Courier Prime",ui-monospace,Consolas,monospace; letter-spacing:.08em; }
+  .code-used{ opacity:.65; }
   .field-row{ display:flex; gap:10px; flex-wrap:wrap; }
   .field-row .text-input{ flex:1; min-width:120px; }
   .dash-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; }
@@ -624,13 +632,17 @@
       </div>
 
       <div class="admin-panel" id="adminOwnerPanel" hidden>
+        <div class="owner-totals" id="ownerTotals"></div>
         <div class="keycap add-kid-form">
-          <h3>Generate an invite code</h3>
-          <input class="text-input" id="inviteNote" maxlength="60" placeholder="Note (e.g. \"The Johnsons\")" autocomplete="off" />
-          <button class="btn-primary" id="generateInviteBtn" type="button">Generate Code</button>
+          <h3>Invite a family</h3>
+          <input class="text-input" id="inviteNote" maxlength="60" placeholder="Who it's for (e.g. &quot;The Johnsons&quot;)" autocomplete="off" />
+          <button class="btn-primary" id="generateInviteBtn" type="button">Make Invite Code</button>
           <p class="modal-error" id="inviteError"></p>
         </div>
-        <div id="inviteList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <h3 class="owner-heading">Invite codes</h3>
+        <div id="inviteList" class="owner-list"></div>
+        <h3 class="owner-heading">Families</h3>
+        <div id="ownerFamilies" class="owner-list"></div>
       </div>
     </section>
   </main>
@@ -1089,6 +1101,16 @@
         throwIfError(res.error);
         return res.data;
       },
+      async ownerFamilies(){
+        var res = await sb.rpc("v2_owner_families");
+        throwIfError(res.error);
+        return res.data || [];
+      },
+      async cancelInviteCode(code){
+        var res = await sb.rpc("v2_cancel_invite_code", { p_code: code });
+        throwIfError(res.error);
+        return res.data;
+      },
       async listInviteCodes(){
         var res = await sb.rpc("v2_list_invite_codes");
         throwIfError(res.error);
@@ -1126,7 +1148,7 @@
    "boardTabs","boardRows","closeLeaderboardBtn",
    "closeAdminBtn","kidsList","newKidName","avatarPick","newKidUsername","newKidPassword","addKidBtn","addKidError",
    "dashGrid","newParentPin","changeParentPinBtn","parentPinError","parentSignOutBtn",
-   "ownerTabBtn","inviteNote","generateInviteBtn","inviteError","inviteList",
+   "ownerTabBtn","inviteNote","generateInviteBtn","inviteError","inviteList","ownerTotals","ownerFamilies",
    "parentGateBackdrop","parentGateTitle","parentGateInput","parentGateError","parentGateSubmit","parentGateCancel"
   ].forEach(function(id){ el[id] = document.getElementById(id); });
 
@@ -2472,7 +2494,7 @@
       if (tab.dataset.tab === "kids"){ document.getElementById("adminKidsPanel").hidden = false; renderKidsList(); }
       if (tab.dataset.tab === "progress"){ document.getElementById("adminProgressPanel").hidden = false; renderAdminProgress(); }
       if (tab.dataset.tab === "settings"){ document.getElementById("adminSettingsPanel").hidden = false; }
-      if (tab.dataset.tab === "owner"){ document.getElementById("adminOwnerPanel").hidden = false; renderInviteCodes(); }
+      if (tab.dataset.tab === "owner"){ document.getElementById("adminOwnerPanel").hidden = false; renderOwnerConsole(); }
     });
   });
 
@@ -2595,28 +2617,132 @@
     el.parentPinError.style.color = "var(--good)";
   });
 
-  // ---- owner console ----
+  // ---- Owner Console: totals, invite codes, families ----
+  var SITE_URL = /^https?:$/.test(location.protocol)
+    ? location.origin + location.pathname.replace(/[^\/]*$/, "")
+    : "https://mcmillonnick-design.github.io/the-young-scribe/";
+  function inviteMessage(code){
+    return "Hi! I made a Scripture typing app for my kids and want your family to have it too. " +
+      "Go to " + SITE_URL + " → I'm a Parent → Create a Family. Your one-time invite code is " + code + ". " +
+      "Then add your kids with a 4-digit PIN each, and sign in once on their computer so they can just tap their name. " +
+      "Let me know if you get stuck!";
+  }
+  async function copyText(text){
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch(e){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch(e2){}
+      ta.remove();
+      return ok;
+    }
+  }
+  function ownerDate(ms){
+    if (!ms) return "";
+    return new Date(Number(ms)).toLocaleDateString(undefined, { month:"short", day:"numeric", year:"numeric" });
+  }
+  function ownerDay(day){
+    if (!day) return "not yet";
+    var p = day.split("-");
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    var diff = Math.round((new Date(new Date().toDateString()) - d) / 86400000);
+    if (diff <= 0) return "today";
+    if (diff === 1) return "yesterday";
+    if (diff < 7) return diff + " days ago";
+    return d.toLocaleDateString(undefined, { month:"short", day:"numeric" });
+  }
+  function renderOwnerConsole(){ renderInviteCodes(); renderOwnerFamilies(); }
+
   async function renderInviteCodes(){
     el.inviteList.innerHTML = '<p style="color:var(--muted);">Loading…</p>';
     try {
       var codes = await DataLayer.parent.listInviteCodes();
       el.inviteList.innerHTML = "";
       if (!codes.length){
-        el.inviteList.innerHTML = '<p style="color:var(--muted);">No codes yet — generate one above.</p>';
+        el.inviteList.innerHTML = '<p style="color:var(--muted);">No codes yet — make one above.</p>';
         return;
       }
+      // Unused codes first, newest first within each group.
+      codes.sort(function(a, b){ return (!!a.used_by - !!b.used_by) || (b.created_at - a.created_at); });
       codes.forEach(function(c){
         var row = document.createElement("div");
-        row.className = "keycap kid-row";
-        var status = c.used_by ? "Used" : "Unused";
+        row.className = "keycap kid-row" + (c.used_by ? " code-used" : "");
+        var status = c.used_by ? "Used " + ownerDate(c.used_at) : "Not used yet · made " + ownerDate(c.created_at);
         row.innerHTML =
-          '<div class="info"><div class="kname mono">' + c.code + '</div>' +
-          '<div class="kmeta">' + status + (c.note ? " · " + c.note : "") + '</div></div>';
+          '<div class="info"><div class="kname mono"></div><div class="kmeta"></div></div>' +
+          (c.used_by ? "" :
+            '<div class="actions">' +
+              '<button class="btn-secondary" data-act="copy" type="button">Copy Invite</button>' +
+              '<button class="btn-danger" data-act="cancel" type="button">Cancel Code</button>' +
+            '</div>');
+        row.querySelector(".kname").textContent = c.code;
+        row.querySelector(".kmeta").textContent = (c.note ? c.note + " · " : "") + status;
+        if (!c.used_by){
+          var copyBtn = row.querySelector('[data-act="copy"]');
+          copyBtn.addEventListener("click", async function(){
+            var ok = await copyText(inviteMessage(c.code));
+            copyBtn.textContent = ok ? "Copied! ✓" : "Couldn't copy";
+            setTimeout(function(){ copyBtn.textContent = "Copy Invite"; }, 2200);
+          });
+          row.querySelector('[data-act="cancel"]').addEventListener("click", async function(){
+            if (!confirm("Cancel code " + c.code + (c.note ? " (" + c.note + ")" : "") + "? Nobody will be able to sign up with it.")) return;
+            try {
+              var cancelled = await DataLayer.parent.cancelInviteCode(c.code);
+              if (!cancelled) alert("That code was already used, so it can't be cancelled.");
+            } catch(e){ alert("Couldn't cancel the code — try again."); }
+            renderOwnerConsole();
+          });
+        }
         el.inviteList.appendChild(row);
       });
     } catch(e){
       el.inviteList.innerHTML = '<p style="color:var(--muted);">Couldn\'t load invite codes.</p>';
     }
+  }
+
+  async function renderOwnerFamilies(){
+    el.ownerFamilies.innerHTML = '<p style="color:var(--muted);">Loading…</p>';
+    el.ownerTotals.innerHTML = "";
+    var families;
+    try { families = await DataLayer.parent.ownerFamilies(); }
+    catch(e){
+      el.ownerFamilies.innerHTML = '<p style="color:var(--muted);">Couldn\'t load families. If this is new, run supabase-v2-owner-console.sql in Supabase.</p>';
+      return;
+    }
+    var totals = { families: families.length, kids: 0, lessons: 0, minutes: 0, active: 0 };
+    families.forEach(function(f){
+      totals.kids += Number(f.kids) || 0;
+      totals.lessons += Number(f.lessons_finished) || 0;
+      totals.minutes += Number(f.week_minutes) || 0;
+      if ((Number(f.week_minutes) || 0) > 0) totals.active++;
+    });
+    [[totals.families, totals.families === 1 ? "family" : "families"],
+     [totals.kids, totals.kids === 1 ? "kid" : "kids"],
+     [totals.lessons, "lessons finished"],
+     [totals.minutes, "minutes practiced this week"],
+     [totals.active, "families active this week"]].forEach(function(t){
+      var box = document.createElement("div");
+      box.className = "keycap owner-total";
+      box.innerHTML = '<div class="num"></div><div class="lbl"></div>';
+      box.querySelector(".num").textContent = t[0].toLocaleString();
+      box.querySelector(".lbl").textContent = t[1];
+      el.ownerTotals.appendChild(box);
+    });
+    el.ownerFamilies.innerHTML = "";
+    if (!families.length){ el.ownerFamilies.innerHTML = '<p style="color:var(--muted);">No families yet.</p>'; return; }
+    families.forEach(function(f){
+      var row = document.createElement("div");
+      row.className = "keycap kid-row";
+      row.innerHTML = '<div class="info"><div class="kname"></div><div class="kmeta"></div><div class="kmeta"></div></div>';
+      row.querySelector(".kname").textContent = f.family_name + (f.is_owner ? " (you)" : "");
+      var metas = row.querySelectorAll(".kmeta");
+      metas[0].textContent = f.kids + (Number(f.kids) === 1 ? " kid" : " kids") + " · " + f.lessons_finished + " lessons finished · " +
+        f.week_minutes + " min this week · last practiced " + ownerDay(f.last_practiced_day);
+      metas[1].textContent = "Joined " + ownerDate(f.created_at) +
+        (f.invite_code ? " with code " + f.invite_code + (f.invite_note ? " (" + f.invite_note + ")" : "") : "");
+      el.ownerFamilies.appendChild(row);
+    });
   }
   el.generateInviteBtn.addEventListener("click", async function(){
     el.inviteError.textContent = "";
@@ -2625,7 +2751,7 @@
       var note = (el.inviteNote.value || "").trim();
       await DataLayer.parent.generateInviteCode(note || null);
       el.inviteNote.value = "";
-      renderInviteCodes();
+      renderOwnerConsole();
     } catch(e){
       el.inviteError.textContent = "Couldn't generate a code — try again.";
     } finally {
