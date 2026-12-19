@@ -235,6 +235,7 @@
   .warmup{ position:relative; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px 18px 16px; display:flex; flex-direction:column; align-items:center; gap:14px; cursor:text; }
   .warmup[hidden]{ display:none; }
   .warmup-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; flex-wrap:wrap; }
+  #warmSkipBtn{ position:relative; z-index:5; }
   .warmup-title{ font-family:'Cormorant Garamond',serif; font-weight:700; font-size:21px; }
   .warmup-sub{ font-family:'Courier Prime',monospace; font-size:13px; color:var(--muted); font-weight:400; margin-left:8px; }
   .warm-dots{ display:flex; gap:6px; }
@@ -2071,7 +2072,14 @@
   // from the home row and back, before the real copying begins.
   // =====================================================================
   var warm = null;
-  var warmedUp = {};
+  // One warm-up per sitting: after a kid finishes or skips one, lessons go
+  // straight to typing until they have been away for WARM_SESSION_MS.
+  var WARM_SESSION_MS = 2 * 60 * 60 * 1000;
+  function warmKey(){ return "theYoungScribe.warmedAt." + (currentProfile ? currentProfile._id : "guest"); }
+  function warmedThisSession(){
+    try { var t = Number(localStorage.getItem(warmKey())); return t > 0 && Date.now() - t < WARM_SESSION_MS; } catch(e){ return false; }
+  }
+  function markWarmedUp(){ try { localStorage.setItem(warmKey(), String(Date.now())); } catch(e){} }
   var HOME_PAIRS = [["f","j"],["d","k"],["s","l"],["a",";"]];
   function homeUnit(p){ return { tiles:[p[0],p[0],p[1],p[1]], label:p[0].toUpperCase() + " and " + p[1].toUpperCase() }; }
   function reachUnit(k){
@@ -2128,18 +2136,19 @@
   function startWarmup(){
     var def = currentLesson.def;
     var rounds = buildWarmupRounds(def);
-    if (!rounds.length){ endWarmup(false); return; }
+    if (!rounds.length || warmedThisSession()){ endWarmup(false, true); return; }
     warm = { rounds:rounds, r:0, i:0, busy:false };
     el["screen-typing"].classList.add("warming");
     el.warmupPanel.hidden = false;
-    el.warmSkipBtn.hidden = !warmedUp[def.id];
+    el.warmSkipBtn.hidden = false;
     el.warmOverlay.hidden = false;
     renderWarmRound();
     el.warmInput.focus();
     if (document.activeElement === el.warmInput) el.warmOverlay.hidden = true;
   }
-  function endWarmup(completed){
-    if (completed){ warmedUp[currentLesson.def.id] = true; playLevelUp(); }
+  function endWarmup(completed, silent){
+    if (!silent) markWarmedUp();
+    if (completed) playLevelUp();
     warm = null;
     el["screen-typing"].classList.remove("warming");
     el.warmupPanel.hidden = true;
@@ -2151,6 +2160,9 @@
   el.warmupPanel.addEventListener("click", function(e){ if (e.target !== el.warmSkipBtn) el.warmInput.focus(); });
   el.warmInput.addEventListener("focus", function(){ el.warmOverlay.hidden = true; });
   el.warmInput.addEventListener("blur", function(){ if (warm) el.warmOverlay.hidden = false; });
+  // Pressing the button must not blur the warm-up input: the blur would show
+  // the "Touch here" cover over the button and swallow the click.
+  ["pointerdown", "mousedown"].forEach(function(ev){ el.warmSkipBtn.addEventListener(ev, function(e){ e.preventDefault(); }); });
   el.warmSkipBtn.addEventListener("click", function(){ if (warm) endWarmup(false); });
   el.warmInput.addEventListener("keydown", function(e){
     if (!warm || e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
